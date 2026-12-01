@@ -23,6 +23,10 @@ export interface KeeperPanelProps {
   driveEvent?: { seq: number; text: string } | null;
   onShowPlace?(placeId: string): void;
   onClose?(): void; // not used in drive scope (always on, no Close button)
+  /** Called whenever the Keeper starts or stops speaking out loud (voice mode). */
+  onSpeakingChange?(speaking: boolean): void;
+  /** Called with true while the Keeper is a connected voice session, false otherwise. */
+  onVoiceLiveChange?(live: boolean): void;
 }
 
 interface LogEntry {
@@ -37,6 +41,8 @@ type PlayGhostResult =
 
 const RECORDER_DELAY_MS = 1500;
 const SPEAKING_WAIT_MS = 4000;
+/** Keeper output volume while a ghost clip plays over it. */
+const DUCKED_VOLUME = 0.25;
 /** Drive scope keeps only the latest lines on screen. */
 const DRIVE_LOG_LIMIT = 6;
 const DRIVE_MARKER = '[drive]';
@@ -48,6 +54,14 @@ function describeFailure(error: unknown, retry: string): string {
   return `The Keeper could not be reached. ${retry}`;
 }
 
+/** Why a voice session could not start or broke, in plain words. */
+function describeSessionError(message: string, retry: string): string {
+  if (/permission|notallowed|denied|microphone|getusermedia/i.test(message)) {
+    return `The Keeper needs your microphone. Allow microphone access for this site. ${retry}`;
+  }
+  return `The Keeper could not connect: ${message}. ${retry}`;
+}
+
 /** The Keeper: a text (or voice) conversation about one place, the whole road, or the drive. */
 export function KeeperPanel(props: KeeperPanelProps) {
   return (
@@ -57,7 +71,15 @@ export function KeeperPanel(props: KeeperPanelProps) {
   );
 }
 
-function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }: KeeperPanelProps) {
+function KeeperConversation({
+  scope,
+  placeId,
+  driveEvent,
+  onShowPlace,
+  onClose,
+  onSpeakingChange,
+  onVoiceLiveChange,
+}: KeeperPanelProps) {
   const drive = scope === 'drive';
   const clock = useDemoClock();
   const { version } = useArchiveVersion();
@@ -66,7 +88,7 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
   const { heard } = useTraveler();
   const navigate = useNavigate();
 
-  const [voice, setVoice] = useState(!drive && import.meta.env.VITE_VOICE === 'true');
+  const [voice, setVoice] = useState(import.meta.env.VITE_VOICE === 'true');
   const [log, setLog] = useState<LogEntry[]>([]);
   const [failure, setFailure] = useState<string | null>(null);
   const [connected, setConnected] = useState(false);
@@ -74,6 +96,8 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
   const [attempt, setAttempt] = useState(0);
   const [awaitingReply, setAwaitingReply] = useState(false);
   const [playing, setPlaying] = useState(false);
+  /** The traveler's own mic choice; ghost clips mute the mic on top of it. */
+  const [userMuted, setUserMuted] = useState(false);
   const [draft, setDraft] = useState('');
   const [showEarlier, setShowEarlier] = useState(false);
 
@@ -81,8 +105,6 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
   const pendingSent = useRef<string[]>([]);
   const details = useRef<PlaceDetail[]>([]);
   const recorderTimer = useRef<number | undefined>(undefined);
-  const speaking = useRef(false);
-  const muted = useRef(false);
   const logRef = useRef<HTMLOListElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const placeIdRef = useRef(placeId);
@@ -91,7 +113,7 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
   const pendingDrive = useRef<string | null>(null);
   const resumeHere = useRef(false);
 
-  const retry = drive ? 'Reconnect to try again.' : 'Close and ask again.';
+  const retry = 'Reconnect to try again.';
   const lostConnection = `The Keeper lost the connection. ${retry}`;
 
   const append = useCallback(
@@ -104,7 +126,11 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
     [drive],
   );
 
+  // Voice mode: a ghost clip playing mutes the mic and ducks the Keeper under it.
+  const clipPlaying = player.current !== null && player.mode === 'audio';
   const conversation = useConversation({
+    micMuted: voice ? userMuted || playing || clipPlaying : undefined,
+    volume: voice ? (clipPlaying ? DUCKED_VOLUME : 1) : undefined,
     onConnect: () => {
       setConnected(true);
       setStarting(false);
@@ -121,42 +147,60 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
       if (text.startsWith(DRIVE_MARKER)) return;
       // Typed messages are logged on send; skip their echo.
       const echo = pendingSent.current.indexOf(text);
-      if (echo >= 0) pendingSent.current.splice(echo, 1);
-      else append('you', text);
+      if (echo >= 0) {
+        pendingSent.current.splice(echo, 1);
+        return;
+      }
+      append('you', text);
+      if (voice) setAwaitingReply(true);
+    },
+    onError: (message) => {
+      setAwaitingReply(false);
+      setStarting(false);
+      setFailure(describeSessionError(message, retry));
     },
     onDisconnect: (details) => {
       setAwaitingReply(false);
-      if (details.reason === 'error') setFailure(lostConnection);
+      if (details.reason === 'error') setFailure((current) => current ?? lostConnection);
     },
   });
-  const { status, isSpeaking, isMuted, setMuted, endSession, startSession, sendUserMessage } =
-    conversation;
+  const { status, isSpeaking, isMuted, endSession, startSession, sendUserMessage } = conversation;
+
+  const speaking = useRef(false);
+  const onSpeakingChangeRef = useRef(onSpeakingChange);
+  const onVoiceLiveChangeRef = useRef(onVoiceLiveChange);
+  useEffect(() => {
+    onSpeakingChangeRef.current = onSpeakingChange;
+    onVoiceLiveChangeRef.current = onVoiceLiveChange;
+  }, [onSpeakingChange, onVoiceLiveChange]);
 
   useEffect(() => {
     speaking.current = isSpeaking;
+    if (isSpeaking) setAwaitingReply(false);
+    onSpeakingChangeRef.current?.(isSpeaking);
   }, [isSpeaking]);
+  const voiceLive = voice && status === 'connected';
   useEffect(() => {
-    muted.current = isMuted;
-  }, [isMuted]);
+    onVoiceLiveChangeRef.current?.(voiceLive);
+  }, [voiceLive]);
   useEffect(() => {
     placeIdRef.current = placeId;
   }, [placeId]);
 
-  // Place and road scope start once, with the values of the first render that has the places.
-  // Drive scope also restarts when the demo date or the archive changes, or on Reconnect.
+  // Place and road scope start with the values of the first render that has the places, and again on Reconnect.
+  // Drive scope also restarts when the demo date or the archive changes.
   const placeList = places.data;
   const placesReady = placeList !== undefined;
-  const sessionKey = drive ? `${clock.now}|${version}|${attempt}` : '';
+  const sessionKey = drive ? `${clock.now}|${version}|${attempt}` : `${attempt}`;
   useEffect(() => {
     if (!placeList) return;
     const abort = new AbortController();
     const now = clock.now;
     void (async () => {
-      if (drive) {
-        endSession();
-        setFailure(null);
-        setStarting(true);
-      }
+      endSession();
+      setFailure(null);
+      setStarting(true);
+      setAwaitingReply(false);
       try {
         const [allDetails, session] = await Promise.all([
           Promise.all(placeList.map((p) => api.place(p.id, now, abort.signal))),
@@ -180,9 +224,10 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
           nowIso: now,
           restart: sessionsStarted.current > 0,
         });
-        if (!drive && session.mode === 'voice' && session.conversationToken) {
+        sessionsStarted.current += 1;
+        resumeHere.current = drive;
+        if (session.mode === 'voice' && session.conversationToken) {
           setVoice(true);
-          sessionsStarted.current += 1;
           startSession({
             conversationToken: session.conversationToken,
             connectionType: 'webrtc',
@@ -191,8 +236,6 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
           });
         } else if (session.signedUrl) {
           setVoice(false);
-          sessionsStarted.current += 1;
-          resumeHere.current = drive;
           startSession({
             signedUrl: session.signedUrl,
             textOnly: true,
@@ -200,6 +243,8 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
             stripAudioTags: true,
           });
         } else {
+          sessionsStarted.current -= 1;
+          resumeHere.current = false;
           setFailure('The Keeper is not set up yet.');
         }
       } catch (error) {
@@ -261,13 +306,12 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
     }
     if (ghost.state !== 'open') return answer({ ok: false, reason: ghost.state });
 
-    const wasMuted = muted.current;
+    // Voice mode: let the Keeper finish its sentence; `playing` keeps the mic muted during the clip.
     if (voice) {
       const until = performance.now() + SPEAKING_WAIT_MS;
       while (speaking.current && performance.now() < until) {
         await new Promise((resolve) => window.setTimeout(resolve, 100));
       }
-      setMuted(true);
     }
     setPlaying(true);
     append('note', `Playing the voice from ${dateInWords(ghost.createdAt)}.`);
@@ -276,7 +320,6 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
       return answer({ ok: true, played, skipped });
     } finally {
       setPlaying(false);
-      if (voice) setMuted(wasMuted);
     }
   });
 
@@ -327,9 +370,11 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
     else if (voice) {
       statusText = isSpeaking
         ? 'The Keeper is speaking.'
-        : isMuted
-          ? 'Your microphone is off.'
-          : 'The Keeper is listening.';
+        : awaitingReply
+          ? 'The Keeper is thinking.'
+          : isMuted
+            ? 'Your microphone is off.'
+            : 'The Keeper is listening.';
     } else if (awaitingReply) statusText = 'The Keeper is thinking.';
     else if (drive) statusText = 'Riding along.';
   } else if (connected && !starting) statusText = 'The conversation has ended.';
@@ -337,8 +382,28 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
 
   const live = status === 'connected';
   const canReconnect =
-    drive &&
-    (shownFailure !== null || status === 'error' || (!starting && status === 'disconnected'));
+    shownFailure !== null || status === 'error' || (!starting && status === 'disconnected');
+
+  const micButton = voice ? (
+    <button
+      type="button"
+      className={`gm-btn gm-btn--secondary${drive ? ' gm-btn--small kpr-mic' : ''}`}
+      aria-pressed={userMuted}
+      disabled={!live}
+      onClick={() => setUserMuted((m) => !m)}
+    >
+      {userMuted ? 'Unmute mic' : 'Mute mic'}
+    </button>
+  ) : null;
+  const reconnectButton = canReconnect ? (
+    <button
+      type="button"
+      className={`gm-btn gm-btn--secondary${drive ? ' gm-btn--small' : ''}`}
+      onClick={() => setAttempt((n) => n + 1)}
+    >
+      Reconnect
+    </button>
+  ) : null;
 
   const logList = (
     <ol className="kpr-log" ref={logRef} aria-live="polite" aria-label="Conversation">
@@ -368,8 +433,12 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
     const broken = shownFailure !== null || status === 'error';
     let word: string;
     if (broken) word = 'Offline';
-    else if (live) word = playing ? 'Playing a voice' : awaitingReply ? 'Thinking' : 'Listening';
-    else if (starting) word = connected || attempt > 0 ? 'Reconnecting' : 'Connecting';
+    else if (live) {
+      if (playing || (voice && clipPlaying)) word = 'Playing a voice';
+      else if (voice && isSpeaking) word = 'Speaking';
+      else if (awaitingReply) word = 'Thinking';
+      else word = 'Listening';
+    } else if (starting) word = connected || attempt > 0 ? 'Reconnecting' : 'Connecting';
     else word = 'Offline';
     const problem = broken || (!live && !starting) ? statusText : null;
 
@@ -382,6 +451,7 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
           <p className={`kpr-drive-status${live ? ' kpr-drive-status--live' : ''}`} role="status">
             {word}
           </p>
+          {micButton}
         </header>
 
         <div className="kpr-drive-now" aria-live="polite">
@@ -404,15 +474,7 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
         {problem && (
           <div className="kpr-drive-problem">
             <p className="kpr-drive-problem-text">{problem}</p>
-            {canReconnect && (
-              <button
-                type="button"
-                className="gm-btn gm-btn--secondary gm-btn--small"
-                onClick={() => setAttempt((n) => n + 1)}
-              >
-                Reconnect
-              </button>
-            )}
+            {reconnectButton}
           </div>
         )}
 
@@ -491,50 +553,35 @@ function KeeperConversation({ scope, placeId, driveEvent, onShowPlace, onClose }
         {statusText}
       </p>
 
-      {voice ? (
+      <form className="kpr-form" onSubmit={send}>
+        <label className="kpr-label" htmlFor="kpr-input">
+          {voice ? 'Speak, or type your question' : 'Your question'}
+        </label>
+        <input
+          id="kpr-input"
+          ref={inputRef}
+          className="kpr-input"
+          type="text"
+          autoComplete="off"
+          value={draft}
+          disabled={!live}
+          onChange={(event) => setDraft(event.target.value)}
+        />
         <div className="kpr-actions">
           <button
-            type="button"
+            type="submit"
             className="gm-btn gm-btn--secondary"
-            aria-pressed={isMuted}
-            disabled={!live || playing}
-            onClick={() => setMuted(!isMuted)}
+            disabled={!live || draft.trim() === ''}
           >
-            {isMuted ? 'Turn on your microphone' : 'Mute your microphone'}
+            Send
           </button>
+          {micButton}
+          {reconnectButton}
           <button type="button" className="gm-btn gm-btn--secondary" onClick={close}>
-            End the conversation
+            {voice ? 'End the conversation' : 'Close'}
           </button>
         </div>
-      ) : (
-        <form className="kpr-form" onSubmit={send}>
-          <label className="kpr-label" htmlFor="kpr-input">
-            Your question
-          </label>
-          <input
-            id="kpr-input"
-            ref={inputRef}
-            className="kpr-input"
-            type="text"
-            autoComplete="off"
-            value={draft}
-            disabled={!live}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <div className="kpr-actions">
-            <button
-              type="submit"
-              className="gm-btn gm-btn--secondary"
-              disabled={!live || draft.trim() === ''}
-            >
-              Send
-            </button>
-            <button type="button" className="gm-btn gm-btn--secondary" onClick={close}>
-              Close
-            </button>
-          </div>
-        </form>
-      )}
+      </form>
     </section>
   );
 }

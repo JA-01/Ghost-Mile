@@ -149,6 +149,11 @@
   gap: var(--space-3);
 }
 
+.kpr-mic {
+  align-self: center;
+  margin-left: auto;
+}
+
 .kpr-drive-title {
   margin: 0;
   font-family: var(--font-display);

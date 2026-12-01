@@ -14,6 +14,8 @@ export interface ListenPanelProps {
   placeId: string;
   parked: boolean;
   arrivalSeq: number;
+  /** While true, a new arrival waits (the Keeper speaks first); the queue starts once it turns false. */
+  holdQueue: boolean;
   onLeave(replyToId?: string): void;
 }
 
@@ -63,7 +65,7 @@ function nowMeta(g: GhostView): string {
   return parts.join(', ');
 }
 
-export function ListenPanel({ placeId, parked, arrivalSeq, onLeave }: ListenPanelProps): JSX.Element {
+export function ListenPanel({ placeId, parked, arrivalSeq, holdQueue, onLeave }: ListenPanelProps): JSX.Element {
   const detail = usePlaceDetail(placeId);
   const player = usePlayer();
   const { heard } = useTraveler();
@@ -71,12 +73,12 @@ export function ListenPanel({ placeId, parked, arrivalSeq, onLeave }: ListenPane
 
   const { playQueue } = player;
   useEffect(() => {
-    if (!parked || arrivalSeq <= 0 || arrivalSeq === startedArrivalSeq || !data) return;
+    if (holdQueue || !parked || arrivalSeq <= 0 || arrivalSeq === startedArrivalSeq || !data) return;
     startedArrivalSeq = arrivalSeq;
     const queue = buildArrivalQueue(data, heard);
     if (queue.length > 0) playQueue(queue);
     // `heard` is read at arrival time only: hearing voices must not rebuild the queue.
-  }, [parked, arrivalSeq, data, playQueue]);
+  }, [holdQueue, parked, arrivalSeq, data, playQueue]);
 
   if (!data) {
     return (

@@ -16,6 +16,10 @@ import './DrivePage.css';
 
 /** The Keeper hears about places this far ahead of their zone. */
 const APPROACH_MILES = 5;
+/** On arrival the voices wait until the Keeper has spoken and then been quiet this long. */
+const KEEPER_SILENCE_MS = 700;
+/** ...but never longer than this. */
+const KEEPER_HOLD_MAX_MS = 12_000;
 
 interface DriveEvent {
   seq: number;
@@ -80,6 +84,12 @@ export function DrivePage(): JSX.Element {
   const [started, setStarted] = useState(() => drive.moving || drive.mile > 0);
   const [introOpen, setIntroOpen] = useState(() => localStorage.getItem(INTRO_KEY) === null);
   const seenArrival = useRef(drive.arrivalSeq);
+  const [keeperSpeaking, setKeeperSpeaking] = useState(false);
+  const [keeperVoiceLive, setKeeperVoiceLive] = useState(false);
+  /** The last arrival whose voices may start; a newer arrivalSeq holds its queue for the Keeper. */
+  const [releasedArrival, setReleasedArrival] = useState(drive.arrivalSeq);
+  /** The arrival during which the Keeper has started speaking. */
+  const keeperSpokeFor = useRef<number | null>(null);
   const handledQuery = useRef<string | null>(null);
   const narration = useRef<Narration>({
     seq: 0,
@@ -198,6 +208,29 @@ export function DrivePage(): JSX.Element {
     if (moving) setArrivedPlaceId(null);
   }, [moving]);
 
+  // Arrival order: the Keeper speaks first, then the voices play. Derived during render so the
+  // ListenPanel sees the hold in the same commit as the new arrivalSeq.
+  const holdQueue = keeperVoiceLive && arrivalSeq !== releasedArrival;
+  useEffect(() => {
+    if (arrivalSeq === releasedArrival) return;
+    const timer = window.setTimeout(() => setReleasedArrival(arrivalSeq), KEEPER_HOLD_MAX_MS);
+    return () => window.clearTimeout(timer);
+  }, [arrivalSeq, releasedArrival]);
+  useEffect(() => {
+    if (arrivalSeq === releasedArrival) return;
+    if (!keeperVoiceLive) {
+      setReleasedArrival(arrivalSeq);
+      return;
+    }
+    if (keeperSpeaking) {
+      keeperSpokeFor.current = arrivalSeq;
+      return;
+    }
+    if (keeperSpokeFor.current !== arrivalSeq) return;
+    const timer = window.setTimeout(() => setReleasedArrival(arrivalSeq), KEEPER_SILENCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [arrivalSeq, releasedArrival, keeperVoiceLive, keeperSpeaking]);
+
   const listenPlaceId = parkedPlaceId ?? (moving ? drive.currentPlaceId : null);
   const listenPlace = placeById(listenPlaceId);
   const selectedPlace = placeById(selectedPlaceId);
@@ -241,6 +274,7 @@ export function DrivePage(): JSX.Element {
           placeId={listenPlace.id}
           parked={!moving && parkedPlaceId === listenPlace.id}
           arrivalSeq={arrivalSeq}
+          holdQueue={holdQueue}
           onLeave={onLeave}
         />
       </>
@@ -350,6 +384,8 @@ export function DrivePage(): JSX.Element {
               placeId={parkedPlaceId}
               driveEvent={driveEvent}
               onShowPlace={selectFromList}
+              onSpeakingChange={setKeeperSpeaking}
+              onVoiceLiveChange={setKeeperVoiceLive}
             />
           </div>
           <div className="drv-rail__body">{body}</div>
