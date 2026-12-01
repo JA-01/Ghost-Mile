@@ -62,8 +62,16 @@ export function TripBar(props: {
   const next = nextPlaceAfter(places, mile);
   const here = placeAtMile(places, mile);
   const atEnd = !next && !here && mile >= length - 0.05;
+  /** Stopped at the last place: pressing Start sends the car back to the beginning. */
+  const replay = !next && here !== undefined && mile >= length - 0.05;
 
-  const primaryLabel = moving ? 'Stop' : started ? 'Keep driving' : 'Start the drive';
+  const primaryLabel = moving
+    ? 'Stop'
+    : replay
+      ? 'Drive the road again'
+      : started
+        ? 'Keep driving'
+        : 'Start the drive';
 
   return (
     <section className="drv-trip" aria-label="The road">

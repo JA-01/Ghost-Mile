@@ -44,8 +44,11 @@ function voicesInWords(n: number, kind: string): string {
 function approachText(place: PlaceSummary, mile: number): string {
   const ahead = Math.max(1, Math.round(place.mile - mile));
   const { open, sealed } = place.counts;
-  const sealedClause = sealed > 0 ? ` and ${sealed} sealed` : '';
-  return `Approaching ${place.name}, mile ${place.mile.toFixed(1)}, about ${ahead} ${ahead === 1 ? 'mile' : 'miles'} ahead. ${voicesInWords(open, 'open')}${sealedClause}.`;
+  const voices =
+    open > 0
+      ? `${voicesInWords(open, 'open')}${sealed > 0 ? ` and ${sealed} sealed` : ''}`
+      : `${voicesInWords(sealed, 'sealed')}, none open`;
+  return `Approaching ${place.name}, mile ${place.mile.toFixed(1)}, about ${ahead} ${ahead === 1 ? 'mile' : 'miles'} ahead. ${voices}.`;
 }
 
 const INTRO_KEY = 'ghostmile.intro.seen';
@@ -142,7 +145,14 @@ export function DrivePage(): JSX.Element {
       n.seenArrival = arrivalSeq;
       const place = sortedPlaces.find((p) => p.id === parkedPlaceId);
       if (place) {
-        texts.push(`Arrived and parked at ${place.name}, mile ${place.mile.toFixed(1)}. Its voices are starting to play.`);
+        const { open, sealed } = place.counts;
+        const voices =
+          open > 0
+            ? 'Its voices are starting to play.'
+            : sealed > 0
+              ? 'Its voices are sealed.'
+              : 'No voices were left here.';
+        texts.push(`Arrived and parked at ${place.name}, mile ${place.mile.toFixed(1)}. ${voices}`);
         n.arrivedName = place.name;
       }
     }
@@ -314,6 +324,7 @@ export function DrivePage(): JSX.Element {
           </div>
         )}
         <h3 className="drv-list-title">Every place on this road</h3>
+        {sortedPlaces.length === 0 ? <p className="drv-quiet">No places on this road yet.</p> : null}
         <ul className="drv-places">
           {sortedPlaces.map((p) => (
             <li key={p.id}>

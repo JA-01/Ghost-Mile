@@ -101,13 +101,11 @@
   outline-offset: 2px;
 }
 
-/* Drive scope: an open block at the top of the rail, no box; a hairline closes it. */
+/* Drive scope: an open block at the top of the rail, no box; the rail wrapper closes it. */
 .kpr-drive {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
-  padding-bottom: var(--space-4);
-  border-bottom: var(--rule-hair) solid var(--color-rule);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--text-base);

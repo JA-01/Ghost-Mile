@@ -466,7 +466,7 @@ function KeeperConversation({
               {showEarlier ? 'Hide earlier' : 'Earlier'}
             </button>
             {showEarlier && (
-              <ol id="kpr-earlier" className="kpr-drive-earlier" ref={logRef} aria-label="Earlier">
+              <ol id="kpr-earlier" className="kpr-drive-earlier" aria-label="Earlier">
                 {earlier.map((entry) => (
                   <li key={entry.id} className={`kpr-drive-line kpr-drive-line--${entry.role}`}>
                     {entry.role === 'you' ? `You: ${entry.text}` : entry.text}

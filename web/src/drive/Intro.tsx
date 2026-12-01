@@ -40,7 +40,7 @@ const STEPS: Step[] = [
     heading: 'Leave your own',
     body: [
       'When you’re stopped at a place, answer a voice or leave a new one.',
-      'Choose how long it lasts, a day, a month, or for good, or seal it until a date.',
+      'Choose how long it lasts (a day, a month, or for good), or seal it until a date.',
     ],
     figure: LifetimeFigure,
   },

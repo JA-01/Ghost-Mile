@@ -141,8 +141,8 @@ export function LeavePage() {
     const transcript = result.transcript ?? (VOICE ? '' : trimmed);
     let fate: string;
     if (result.sealedUntil) fate = `Sealed until ${dateInWords(result.sealedUntil)}. Its lifetime starts when it opens.`;
-    else if (result.lifetime === 'memory') fate = 'Stays.';
-    else fate = `${LIFETIME_LABEL[result.lifetime]}, fades on ${result.expiresAt ? dateInWords(result.expiresAt) : 'its day'}.`;
+    else if (result.expiresAt) fate = `This voice fades on ${dateInWords(result.expiresAt)}.`;
+    else fate = 'This voice stays on the road.';
     return (
       <>
         <AppHeader />
@@ -216,7 +216,7 @@ export function LeavePage() {
           ) : (
             <div className="lv-field">
               <label className="lv-label" htmlFor="lv-text">
-                What you want to leave here
+                {replyToId ? 'Your answer' : 'What would you like to leave here?'}
               </label>
               <textarea
                 id="lv-text"
@@ -228,9 +228,9 @@ export function LeavePage() {
                 aria-describedby="lv-count"
               />
               <p id="lv-count" className="lv-hint lv-count">
-                {trimmed.length > 0 && trimmed.length < MIN_CHARS
-                  ? `At least ${MIN_CHARS} characters`
-                  : `${MAX_CHARS - text.length} left`}
+                {trimmed.length < MIN_CHARS
+                  ? `Write at least ${MIN_CHARS} characters.`
+                  : `Characters left: ${MAX_CHARS - text.length}`}
               </p>
               {errorFor('content')}
             </div>
@@ -249,21 +249,22 @@ export function LeavePage() {
           </fieldset>
 
           <fieldset className="lv-field">
-            <legend className="lv-label">Seal</legend>
+            <legend className="lv-label">When it opens</legend>
             <div className="lv-seal">
               <label className="lv-check">
                 <input type="checkbox" checked={sealOn} onChange={(e) => setSealOn(e.target.checked)} />
-                <span>Seal it until</span>
+                <span>Seal for later</span>
               </label>
-              <input
-                type="date"
-                className="lv-date"
-                aria-label="Seal date"
-                min={tomorrow}
-                value={sealDate}
-                disabled={!sealOn}
-                onChange={(e) => setSealDate(e.target.value)}
-              />
+              {sealOn && (
+                <input
+                  type="date"
+                  className="lv-date"
+                  aria-label="Opening date"
+                  min={tomorrow}
+                  value={sealDate}
+                  onChange={(e) => setSealDate(e.target.value)}
+                />
+              )}
             </div>
             {sealOn && (
               <p className="lv-hint">
@@ -273,7 +274,7 @@ export function LeavePage() {
           </fieldset>
 
           <fieldset className="lv-field">
-            <legend className="lv-label">What it is about (up to 2)</legend>
+            <legend className="lv-label">Themes (choose up to two)</legend>
             <div className="lv-options">
               {THEMES.map((t) => {
                 const on = themes.includes(t);
@@ -286,7 +287,7 @@ export function LeavePage() {
                 );
               })}
             </div>
-            {themes.length >= 2 && <p className="lv-hint">You can choose two at most.</p>}
+            {themes.length >= 2 && <p className="lv-hint">Remove a theme to choose another.</p>}
           </fieldset>
 
           {error?.slot === 'form' && (
@@ -300,7 +301,7 @@ export function LeavePage() {
               Cancel
             </button>
             <button type="submit" className="gm-btn gm-btn--primary" disabled={!canSend} aria-busy={sending}>
-              {sending ? 'Sending' : error?.retry ? 'Try again' : 'Send'}
+              {sending ? 'Sending' : error?.retry ? 'Try again' : replyToId ? 'Leave your answer' : 'Leave your voice'}
             </button>
           </div>
         </form>
