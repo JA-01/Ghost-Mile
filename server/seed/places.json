@@ -1,0 +1,50 @@
+[
+  {
+    "id": "seligman",
+    "name": "Seligman",
+    "mile": 0,
+    "lat": 35.326188,
+    "lng": -112.877525,
+    "radiusM": 1200
+  },
+  {
+    "id": "caverns",
+    "name": "Grand Canyon Caverns",
+    "mile": 25.4,
+    "lat": 35.527692,
+    "lng": -113.229475,
+    "radiusM": 700
+  },
+  {
+    "id": "peach-springs",
+    "name": "Peach Springs",
+    "mile": 37.6,
+    "lat": 35.529038,
+    "lng": -113.426062,
+    "radiusM": 1200
+  },
+  {
+    "id": "mile-50",
+    "name": "Mile 50",
+    "mile": 50,
+    "lat": 35.45633,
+    "lng": -113.622203,
+    "radiusM": 800
+  },
+  {
+    "id": "hackberry",
+    "name": "Hackberry",
+    "mile": 61.3,
+    "lat": 35.369988,
+    "lng": -113.726749,
+    "radiusM": 700
+  },
+  {
+    "id": "kingman",
+    "name": "Kingman",
+    "mile": 89.1,
+    "lat": 35.188903,
+    "lng": -114.053034,
+    "radiusM": 1500
+  }
+]
