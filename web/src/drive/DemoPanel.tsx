@@ -59,12 +59,12 @@ export function DemoPanel(): JSX.Element {
     <div className="drv-demo">
       <button
         type="button"
-        className="drv-demo__toggle"
+        className="gm-btn gm-btn--secondary gm-btn--small drv-demo__toggle"
         aria-expanded={open}
         aria-controls={bodyId}
         onClick={() => setOpen((o) => !o)}
       >
-        Demo
+        Demo controls
       </button>
       {open && (
         <div id={bodyId} className="drv-demo__body">

@@ -19,9 +19,11 @@
   color: var(--color-ink-2);
 }
 
-/* A place: 44px hit area, a modest ring with the open count. */
+/* A place: 44px hit area, a ring holding its mark, and an always-visible label beside it. */
 .gm-map-place {
   --gm-place-size: 20px;
+  --gm-halo: var(--color-paper);
+  position: relative;
   display: grid;
   place-items: center;
   width: 44px;
@@ -52,6 +54,15 @@
   transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 
+/* The mark: a solid dot, a third of the ring. */
+.gm-map-place__mark {
+  width: 36%;
+  height: 36%;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
 .gm-map-place.is-sealed .gm-map-place__ring::after {
   content: '';
   position: absolute;
@@ -63,50 +74,82 @@
 .gm-map-place.is-empty .gm-map-place__ring {
   width: var(--space-3);
   height: var(--space-3);
-  border-color: var(--color-rule);
-  background: var(--color-rule);
+  border-color: var(--color-muted);
+  background: var(--color-paper);
 }
 
-.gm-map-place__count {
-  font-size: calc(var(--text-sm) - 3px);
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
+.gm-map-place.is-empty .gm-map-place__mark {
+  display: none;
+}
+
+.gm-map-place__label {
+  position: absolute;
+  left: calc(50% + var(--gm-place-size) / 2 + var(--space-1));
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  translate: 0 -50%;
+  text-align: left;
+  white-space: nowrap;
+  line-height: 1.15;
+  /* A paper halo so the text reads over any basemap detail. */
+  text-shadow:
+    0 0 2px var(--gm-halo),
+    0 0 4px var(--gm-halo),
+    1px 1px 0 var(--gm-halo),
+    -1px -1px 0 var(--gm-halo),
+    1px -1px 0 var(--gm-halo),
+    -1px 1px 0 var(--gm-halo);
+}
+
+.gm-map-place.is-flipped .gm-map-place__label {
+  left: auto;
+  right: calc(50% + var(--gm-place-size) / 2 + var(--space-1));
+  align-items: flex-end;
+  text-align: right;
 }
 
 .gm-map-place__name {
-  position: absolute;
-  left: 100%;
-  top: 50%;
-  translate: 0 -50%;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-control);
-  background: color-mix(in oklch, var(--color-paper) 90%, transparent);
   color: var(--color-ink);
   font-size: var(--text-sm);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--dur-fast) var(--ease);
+  font-weight: 600;
+  transition: color var(--dur-fast) var(--ease);
 }
 
-.gm-map-place:hover .gm-map-place__name,
-.gm-map-place:focus-visible .gm-map-place__name,
-.gm-map-place.is-selected .gm-map-place__name {
-  opacity: 1;
+.gm-map-place__voices {
+  color: var(--color-muted);
+  font-size: calc(var(--text-sm) - 2px);
+  font-variant-numeric: tabular-nums;
 }
 
 .gm-map-place:hover .gm-map-place__ring {
   transform: scale(1.1);
 }
 
-.gm-map-place.is-selected .gm-map-place__ring {
+.gm-map-place:hover .gm-map-place__name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.gm-map-place.is-selected .gm-map-place__ring,
+.gm-map-place.is-here .gm-map-place__ring {
   border-color: var(--color-accent);
+}
+
+.gm-map-place.is-selected .gm-map-place__mark,
+.gm-map-place.is-here .gm-map-place__mark {
+  background: var(--color-accent);
+}
+
+.gm-map-place.is-selected .gm-map-place__name,
+.gm-map-place.is-here .gm-map-place__name {
   color: var(--color-accent);
 }
 
-.gm-map-place.is-selected .gm-map-place__name {
-  color: var(--color-accent);
+.gm-map-place.is-selected,
+.gm-map-place.is-here {
+  z-index: 1;
 }
 
 .gm-map-place__glow {
@@ -127,10 +170,33 @@
   100% { opacity: 0; transform: scale(1.8); }
 }
 
+/* The traveler: an accent chevron in a soft accent halo, with "You" beneath. */
 .gm-map-car {
+  --gm-halo: var(--color-paper);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  pointer-events: none;
+}
+
+.gm-map-car::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklch, var(--color-accent) 22%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--color-accent) 45%, transparent);
+}
+
+.gm-map-car__arrow {
+  position: relative;
+  display: grid;
   width: 24px;
   height: 24px;
-  pointer-events: none;
+  transform: rotate(var(--gm-car-bearing, 0deg));
+  transition: transform var(--dur) var(--ease);
 }
 
 .gm-map-car svg {
@@ -138,4 +204,39 @@
   stroke: var(--color-paper);
   stroke-width: 1.5;
   stroke-linejoin: round;
+}
+
+.gm-map-car__label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 2px;
+  color: var(--color-muted);
+  font-family: var(--font-body);
+  font-size: calc(var(--text-sm) - 2px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  text-shadow:
+    0 0 2px var(--gm-halo),
+    0 0 4px var(--gm-halo),
+    1px 1px 0 var(--gm-halo),
+    -1px -1px 0 var(--gm-halo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gm-map-place__ring,
+  .gm-map-place__mark,
+  .gm-map-place__name,
+  .gm-map-car__arrow {
+    transition: none;
+  }
+
+  .gm-map-place:hover .gm-map-place__ring {
+    transform: none;
+  }
+
+  .gm-map-place.is-arrived .gm-map-place__glow {
+    animation-duration: 1ms;
+  }
 }

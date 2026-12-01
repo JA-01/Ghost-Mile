@@ -1,0 +1,279 @@
+.drv-trip {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-6);
+  min-height: 96px;
+  padding: var(--space-6) var(--space-5) var(--space-3);
+  background: linear-gradient(
+    to top,
+    var(--color-paper) 0%,
+    var(--color-paper) 62%,
+    color-mix(in oklch, var(--color-paper) 0%, transparent) 100%
+  );
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  pointer-events: none;
+}
+
+.drv-trip > * {
+  pointer-events: auto;
+}
+
+.drv-trip__lead {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  min-width: 168px;
+}
+
+.drv-trip__primary {
+  min-width: 168px;
+}
+
+.drv-trip__status {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+/* The road itself: a line, the travelled part in accent, ticks for places. */
+.drv-trip__track {
+  position: relative;
+  height: 64px;
+  container-type: inline-size;
+}
+
+.drv-trip__line {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-top: -1px;
+  background: var(--color-rule);
+  overflow: hidden;
+}
+
+.drv-trip__fill {
+  position: absolute;
+  inset: 0;
+  background: var(--color-accent);
+  transform-origin: left center;
+}
+
+.drv-trip__places {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drv-trip__place {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.drv-trip__place--start {
+  transform: translateX(-12px);
+}
+
+.drv-trip__place--end {
+  transform: translateX(calc(-100% + 12px));
+}
+
+.drv-trip__tick {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  height: 100%;
+  min-width: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.drv-trip__place--start .drv-trip__tick {
+  align-items: flex-start;
+}
+
+.drv-trip__place--end .drv-trip__tick {
+  align-items: flex-end;
+}
+
+.drv-trip__place--below .drv-trip__tick {
+  justify-content: flex-end;
+}
+
+.drv-trip__place--above .drv-trip__tick {
+  justify-content: flex-start;
+}
+
+.drv-trip__dot {
+  position: absolute;
+  top: 50%;
+  width: 2px;
+  height: 12px;
+  margin-top: -6px;
+  background: var(--color-muted);
+}
+
+.drv-trip__place--start .drv-trip__dot {
+  left: 11px;
+}
+
+.drv-trip__place--end .drv-trip__dot {
+  right: 11px;
+}
+
+.drv-trip__place--passed .drv-trip__dot {
+  background: var(--color-accent);
+}
+
+.drv-trip__name {
+  white-space: nowrap;
+  line-height: 1.4;
+}
+
+.drv-trip__tick:hover,
+.drv-trip__tick[aria-current='location'] {
+  color: var(--color-ink);
+}
+
+.drv-trip__tick:hover .drv-trip__name {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.drv-trip__tick:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-control);
+}
+
+/* Narrow roads: keep every tick, drop the labels above the line. */
+@container (max-width: 520px) {
+  .drv-trip__place--above .drv-trip__name {
+    opacity: 0;
+  }
+}
+
+.drv-trip__car {
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border: 3px solid var(--color-paper);
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  box-shadow: 0 0 0 var(--rule-hair) var(--color-accent);
+  pointer-events: none;
+}
+
+.drv-trip__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.drv-trip__next {
+  margin: 0;
+  color: var(--color-ink-2);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+
+.drv-trip__speed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.drv-trip__speed-label {
+  margin-right: var(--space-1);
+  color: var(--color-muted);
+}
+
+.drv-trip__speed-option {
+  min-height: 32px;
+  padding: 0 var(--space-2);
+  border: var(--rule-hair) solid transparent;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--color-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease);
+}
+
+.drv-trip__speed-option:hover {
+  color: var(--color-ink);
+}
+
+.drv-trip__speed-option[aria-pressed='true'] {
+  border-color: var(--color-rule);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+}
+
+.drv-trip__speed-option:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1100px) {
+  .drv-trip {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--space-4) var(--space-5);
+  }
+
+  .drv-trip__side {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+}
+
+@media (max-width: 760px) {
+  .drv-trip {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--space-5) var(--space-4) var(--space-3);
+  }
+
+  .drv-trip__lead {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .drv-trip__primary {
+    min-width: 0;
+  }
+
+  .drv-trip__next {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drv-trip__speed-option {
+    transition: none;
+  }
+}

@@ -1,12 +1,12 @@
 import { Fragment, useEffect } from 'react';
 import type { JSX } from 'react';
-import { LIFETIME_LABEL, firstSentence } from '@ghostmile/shared';
-import type { GhostView, PlaceSummary } from '@ghostmile/shared';
+import { firstSentence } from '@ghostmile/shared';
+import type { GhostView, Lifetime, PlaceDetail } from '@ghostmile/shared';
 import { usePlaceDetail } from '../lib/data.ts';
 import { usePlayer } from '../lib/player.tsx';
 import { useTraveler } from '../lib/traveler.tsx';
 import { Mark } from '../archive/Mark.tsx';
-import { countInWords, dateInWords, gapInWords, languageName } from '../archive/format.ts';
+import { countInWords, dateInWords, durationInWords, gapInWords, languageName } from '../archive/format.ts';
 import { buildArrivalQueue } from './arrivalQueue.ts';
 import './ListenPanel.css';
 
@@ -14,38 +14,56 @@ export interface ListenPanelProps {
   placeId: string;
   parked: boolean;
   arrivalSeq: number;
-  onAskKeeper(): void;
   onLeave(replyToId?: string): void;
 }
 
 /** The last arrival whose queue was started; survives remounts so returning to the road does not replay it. */
 let startedArrivalSeq = 0;
 
-function lifetimeLabel(g: GhostView): string {
+const LIFETIME_WORDS: Record<Lifetime, string> = {
+  ephemeral: 'for a day',
+  echo: 'for a month',
+  memory: 'kept forever',
+};
+
+function capitalize(s: string): string {
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
+/** "4 voices were left here. One is a conversation across 3 years." */
+function summaryLine({ threads }: PlaceDetail): string {
+  const total = threads.reduce((n, t) => n + t.ghosts.length, 0);
+  if (total === 0) return 'No one has left a voice here yet.';
+  const sentences = [`${capitalize(countInWords(total))} ${total === 1 ? 'voice was' : 'voices were'} left here.`];
+
+  const conversations = threads.filter((t) => t.ghosts.length > 1);
+  if (conversations.length === 1) {
+    const t = conversations[0]!;
+    const span = durationInWords(t.ghosts[0]!.createdAt, t.ghosts[t.ghosts.length - 1]!.createdAt);
+    sentences.push(span ? `One is a conversation across ${span}.` : 'One is a conversation.');
+  } else if (conversations.length > 1) {
+    sentences.push(`${capitalize(countInWords(conversations.length))} are conversations.`);
+  }
+
+  const sealed = threads.reduce((n, t) => n + t.ghosts.filter((g) => g.state === 'sealed').length, 0);
+  if (sealed > 0) sentences.push(`${capitalize(countInWords(sealed))} ${sealed === 1 ? 'is' : 'are'} still sealed.`);
+  return sentences.join(' ');
+}
+
+function stateWords(g: GhostView): string {
   if (g.state === 'faded') return 'Faded';
   if (g.state === 'sealed' && g.sealedUntil) return `Sealed until ${dateInWords(g.sealedUntil)}`;
-  return LIFETIME_LABEL[g.lifetime];
+  return capitalize(LIFETIME_WORDS[g.lifetime]);
 }
 
-function countsLine(counts: PlaceSummary['counts']): string {
-  const parts = [`${countInWords(counts.open)} ${counts.open === 1 ? 'voice' : 'voices'} you can hear`];
-  if (counts.sealed > 0) parts.push(`${countInWords(counts.sealed)} sealed`);
-  if (counts.faded > 0) parts.push(`${countInWords(counts.faded)} faded`);
-  const line = parts.join(', ');
-  return line.charAt(0).toUpperCase() + line.slice(1);
+/** "Left 15 September 2024, kept forever, in Spanish" */
+function nowMeta(g: GhostView): string {
+  const parts = [`Left ${dateInWords(g.createdAt)}`, LIFETIME_WORDS[g.lifetime]];
+  if (g.language !== 'eng') parts.push(`in ${languageName(g.language)}`);
+  return parts.join(', ');
 }
 
-function VoiceMeta({ ghost }: { ghost: GhostView }): JSX.Element {
-  return (
-    <p className="lst-meta">
-      <span>{dateInWords(ghost.createdAt)}</span>
-      <span>{lifetimeLabel(ghost)}</span>
-      {ghost.state === 'open' && ghost.language !== 'eng' ? <span>{languageName(ghost.language)}</span> : null}
-    </p>
-  );
-}
-
-export function ListenPanel({ placeId, parked, arrivalSeq, onAskKeeper, onLeave }: ListenPanelProps): JSX.Element {
+export function ListenPanel({ placeId, parked, arrivalSeq, onLeave }: ListenPanelProps): JSX.Element {
   const detail = usePlaceDetail(placeId);
   const player = usePlayer();
   const { heard } = useTraveler();
@@ -66,7 +84,7 @@ export function ListenPanel({ placeId, parked, arrivalSeq, onAskKeeper, onLeave 
         {detail.error ? (
           <>
             <p className="lst-note" role="alert">{detail.error.message}</p>
-            <button type="button" className="gm-btn gm-btn--secondary" onClick={detail.reload}>
+            <button type="button" className="gm-btn gm-btn--secondary gm-btn--small" onClick={detail.reload}>
               Try again
             </button>
           </>
@@ -79,21 +97,33 @@ export function ListenPanel({ placeId, parked, arrivalSeq, onAskKeeper, onLeave 
 
   const { place, threads } = data;
   const current = player.current?.placeId === placeId ? player.current : null;
+  const queuedIds = player.queue.map((g) => g.id);
+  const anyOpen = threads.some((t) => t.ghosts.some((g) => g.state === 'open'));
+
+  function status(g: GhostView): string {
+    if (g.state !== 'open') return stateWords(g);
+    if (current?.id === g.id) return 'Playing';
+    const at = queuedIds.indexOf(g.id);
+    if (at === 0) return 'Up next';
+    if (at > 0) return 'Coming up';
+    if (heard.has(g.id)) return 'Heard';
+    return 'Not heard yet';
+  }
 
   return (
     <section className="lst" aria-labelledby="lst-name">
       <header className="lst-head">
         <h2 id="lst-name" className="lst-name">{place.name}</h2>
-        <p className="lst-sub">
-          <span className="lst-mile">mile {place.mile.toFixed(1)}</span>
-          <span>{countsLine(place.counts)}</span>
-        </p>
+        <p className="lst-summary">{summaryLine(data)}</p>
       </header>
 
-      {current && current.transcript !== null ? (
-        <div className="lst-now" aria-live="polite">
-          <blockquote className="lst-voice">{current.transcript}</blockquote>
-          <VoiceMeta ghost={current} />
+      {current ? (
+        <section className="lst-now" aria-labelledby="lst-now-title" aria-live="polite">
+          <h3 id="lst-now-title" className="lst-label">Now playing</h3>
+          {current.transcript !== null ? (
+            <blockquote className="lst-voice">{current.transcript}</blockquote>
+          ) : null}
+          <p className="lst-meta">{nowMeta(current)}</p>
           <div className="lst-progress" aria-hidden="true">
             <span
               key={`${current.id}-${player.startedAt ?? 0}`}
@@ -101,97 +131,110 @@ export function ListenPanel({ placeId, parked, arrivalSeq, onAskKeeper, onLeave 
               style={{ animationDuration: `${player.durationSec}s` }}
             />
           </div>
-          <div className="lst-actions">
-            <button type="button" className="gm-btn gm-btn--secondary" onClick={player.skip}>
+          <div className="lst-now-actions">
+            <button type="button" className="gm-btn gm-btn--secondary gm-btn--small" onClick={player.skip}>
               Skip
             </button>
-            <button type="button" className="gm-btn gm-btn--secondary" onClick={player.stop}>
-              Stop
+            <button type="button" className="lst-link" onClick={player.stop}>
+              Stop listening
             </button>
           </div>
-        </div>
+        </section>
       ) : null}
 
-      {threads.length === 0 ? (
-        <p className="lst-note">No voices here yet. Park and leave the first.</p>
-      ) : (
-        <div className="lst-threads">
-          {threads.map((thread) => (
-            <div key={thread.id} className="lst-thread" role="list">
-              {thread.ghosts.map((g, i) => {
-                const prev = i > 0 ? thread.ghosts[i - 1] : undefined;
-                const open = g.state === 'open';
-                const playing = current?.id === g.id;
-                const wasHeard = heard.has(g.id);
-                const words = open && g.transcript !== null
-                  ? playing ? g.transcript : wasHeard ? firstSentence(g.transcript) : null
-                  : null;
-                return (
-                  <Fragment key={g.id}>
-                    {prev ? (
-                      <p className="lst-gap" aria-hidden="true">{gapInWords(prev.createdAt, g.createdAt)}</p>
-                    ) : null}
-                    <div className={`lst-row${open ? '' : ' lst-row--closed'}`} role="listitem">
-                      <div className="lst-row-head">
-                        <Mark lifetime={g.lifetime} state={g.state} />
-                        <VoiceMeta ghost={g} />
-                        {open && wasHeard ? <span className="lst-heard">Heard</span> : null}
-                      </div>
-                      {words !== null ? <p className="lst-words">{words}</p> : null}
-                      {open ? (
-                        <div className="lst-row-actions">
-                          <button
-                            type="button"
-                            className="gm-btn gm-btn--secondary"
-                            disabled={playing}
-                            onClick={() => void player.playOne(g)}
-                          >
-                            {playing ? 'Playing' : 'Play'}
-                          </button>
-                          <button
-                            type="button"
-                            className="gm-btn gm-btn--secondary"
-                            disabled={!parked}
-                            title={parked ? undefined : 'Park to answer'}
-                            onClick={() => onLeave(g.id)}
-                          >
-                            Answer
-                          </button>
-                          {parked ? null : <span className="lst-note">Park to answer</span>}
-                        </div>
-                      ) : null}
-                    </div>
-                  </Fragment>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      )}
+      {threads.length > 0 ? (
+        <section className="lst-voices" aria-labelledby="lst-voices-title">
+          <h3 id="lst-voices-title" className="lst-label">Voices here</h3>
+          <ul className="lst-threads">
+            {threads.map((thread) => (
+              <li key={thread.id} className="lst-thread">
+                <ul className="lst-rows">
+                  {thread.ghosts.map((g, i) => {
+                    const prev = i > 0 ? thread.ghosts[i - 1] : undefined;
+                    const open = g.state === 'open';
+                    const playing = current?.id === g.id;
+                    const excerpt = open && !playing && heard.has(g.id) && g.transcript !== null
+                      ? firstSentence(g.transcript)
+                      : null;
+                    return (
+                      <Fragment key={g.id}>
+                        {prev ? (
+                          <li className="lst-gap" aria-hidden="true">
+                            {capitalize(gapInWords(prev.createdAt, g.createdAt))}
+                          </li>
+                        ) : null}
+                        <li
+                          className={[
+                            'lst-row',
+                            prev ? 'lst-row--reply' : '',
+                            open ? '' : 'lst-row--closed',
+                            playing ? 'lst-row--playing' : '',
+                          ].filter(Boolean).join(' ')}
+                          aria-current={playing ? 'true' : undefined}
+                        >
+                          <Mark lifetime={g.lifetime} state={g.state} />
+                          <div className="lst-row-body">
+                            <p className="lst-row-line">
+                              <span className="lst-date">
+                                {prev ? 'Reply, ' : ''}{dateInWords(g.createdAt)}
+                              </span>
+                              <span className="lst-status">{status(g)}</span>
+                            </p>
+                            {open ? (
+                              <p className="lst-row-sub">
+                                <span>
+                                  {capitalize(LIFETIME_WORDS[g.lifetime])}
+                                  {g.language !== 'eng' ? `, in ${languageName(g.language)}` : ''}
+                                </span>
+                                <span className="lst-row-actions">
+                                  <button
+                                    type="button"
+                                    className="lst-link"
+                                    disabled={playing}
+                                    onClick={() => void player.playOne(g)}
+                                  >
+                                    Play
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="lst-link"
+                                    disabled={!parked}
+                                    aria-describedby={parked ? undefined : 'lst-answer-note'}
+                                    onClick={() => onLeave(g.id)}
+                                  >
+                                    Answer
+                                  </button>
+                                </span>
+                              </p>
+                            ) : null}
+                            {excerpt ? <p className="lst-excerpt">{excerpt}</p> : null}
+                          </div>
+                        </li>
+                      </Fragment>
+                    );
+                  })}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          {anyOpen && !parked ? (
+            <p id="lst-answer-note" className="lst-note">Stop the car to answer</p>
+          ) : null}
+        </section>
+      ) : null}
 
       <footer className="lst-foot">
-        <div className="lst-actions">
-          <button
-            type="button"
-            className="gm-btn gm-btn--primary"
-            disabled={!parked}
-            aria-describedby={parked ? undefined : 'lst-park-note'}
-            onClick={onAskKeeper}
-          >
-            Ask the Keeper
-          </button>
-          <button
-            type="button"
-            className="gm-btn gm-btn--secondary"
-            disabled={!parked}
-            aria-describedby={parked ? undefined : 'lst-park-note'}
-            onClick={() => onLeave()}
-          >
-            Leave a voice here
-          </button>
-        </div>
+        <button
+          type="button"
+          className="gm-btn gm-btn--secondary"
+          disabled={!parked}
+          aria-describedby={parked ? undefined : 'lst-leave-note'}
+          onClick={() => onLeave()}
+        >
+          Leave a voice here
+        </button>
         {parked ? null : (
-          <p id="lst-park-note" className="lst-note">Park to ask the Keeper</p>
+          <p id="lst-leave-note" className="lst-note">Stop the car to leave a voice</p>
         )}
       </footer>
     </section>

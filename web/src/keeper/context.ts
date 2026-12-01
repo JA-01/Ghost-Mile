@@ -105,19 +105,46 @@ function roadOpening(details: PlaceDetail[]): string {
   return `${where} ${voices} Where should we start?`;
 }
 
+/** Every place with visible voices, in mile order, each headed by its name, id and mile. */
+function buildDriveArchive(details: PlaceDetail[]): string {
+  const blocks = [...details]
+    .sort((a, b) => a.place.mile - b.place.mile)
+    .filter((d) => d.threads.some((t) => t.ghosts.length > 0))
+    .map((d) => `## ${d.place.name} (${d.place.id}), mile ${d.place.mile}\n${buildPlaceArchive(d)}`);
+  return blocks.length > 0 ? blocks.join('\n\n') : 'none';
+}
+
 /** The eight dynamic variables sent at Keeper session start. */
 export function buildDynamicVariables(args: {
-  scope: 'place' | 'road';
+  scope: 'place' | 'road' | 'drive';
   place?: PlaceSummary;
   detail?: PlaceDetail;
   allDetails: PlaceDetail[];
   justHeard: string[];
   nowIso: string;
+  /** Drive scope: the session restarts (the demo date or archive changed), so the opening only restates the date. */
+  restart?: boolean;
 }): Record<string, string> {
   const { scope, detail, allDetails, justHeard, nowIso } = args;
   const place = detail?.place ?? args.place;
   // "Monday 30 November 2026", read in UTC.
   const today = `${WEEKDAYS[new Date(nowIso).getUTCDay()] ?? ''} ${dateInWords(nowIso)}`;
+  const heard = justHeard.length > 0 ? justHeard.join(',') : 'none';
+
+  if (scope === 'drive') {
+    return {
+      scope: 'drive',
+      opening_line: args.restart
+        ? `It is ${today} now.`
+        : "I'm the Keeper. I'll ride along and tell you when you're near a voice.",
+      place_name: 'Route 66',
+      place_id: 'none',
+      today,
+      just_heard: heard,
+      place_archive: buildDriveArchive(allDetails),
+      road_archive: 'none',
+    };
+  }
 
   if (scope === 'place' && place) {
     return {
@@ -126,7 +153,7 @@ export function buildDynamicVariables(args: {
       place_name: place.name,
       place_id: place.id,
       today,
-      just_heard: justHeard.length > 0 ? justHeard.join(',') : 'none',
+      just_heard: heard,
       place_archive: detail ? buildPlaceArchive(detail) : 'none',
       road_archive: buildRoadArchive(allDetails, place.id),
     };
