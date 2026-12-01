@@ -95,8 +95,12 @@ export function summarizePlace(place: Place, ghosts: Ghost[], now: Date): PlaceS
   };
 }
 
+/** Scripts written without spaces between words; two characters count as one word. */
+const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/gu;
+
 export function estimateDurationSec(text: string): number {
-  const words = text.split(/\s+/).filter(Boolean).length;
+  const cjk = text.match(CJK)?.length ?? 0;
+  const words = text.replace(CJK, ' ').split(/\s+/).filter(Boolean).length + cjk / 2;
   return Math.max(3, Math.round(words / 2.6));
 }
 

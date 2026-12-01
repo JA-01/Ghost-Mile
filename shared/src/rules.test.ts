@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { expiresAtFor, ghostState, toView } from './rules.ts';
+import { estimateDurationSec, expiresAtFor, ghostState, toView } from './rules.ts';
 import type { Ghost } from './types.ts';
 
 const now = new Date('2026-11-30T12:00:00.000Z');
@@ -37,5 +37,12 @@ describe('toView', () => {
     const v = toView(ghost, now);
     expect(v).toMatchObject({ state: 'sealed', transcript: null, audioUrl: null });
     expect(v).not.toHaveProperty('audioFile');
+  });
+});
+
+describe('estimateDurationSec', () => {
+  it('gives Japanese text without spaces a real reading time', () => {
+    const ja = '初めてのアメリカです。子どもの頃、父が若い頃にここで撮った写真をよく見せてくれました。今、私はその写真の中に立っています。';
+    expect(estimateDurationSec(ja)).toBeGreaterThanOrEqual(10);
   });
 });
