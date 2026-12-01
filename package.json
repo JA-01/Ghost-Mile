@@ -1,6 +1,25 @@
 {
   "name": "elevenlabs-hackathon",
   "private": true,
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web",
+    "agent"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,web -c yellow,cyan \"npm run dev -w @ghostmile/server\" \"npm run dev -w @ghostmile/web\"",
+    "seed": "npm run seed -w @ghostmile/server",
+    "reset": "npm run reset -w @ghostmile/server",
+    "seed:audio": "npm run seed:audio -w @ghostmile/server",
+    "keeper:push": "npm run keeper:push -w @ghostmile/agent",
+    "test": "npm run test --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  },
   "devDependencies": {
     "@elevenlabs/cli": "^1.14.2"
   }
