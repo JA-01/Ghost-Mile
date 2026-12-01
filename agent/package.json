@@ -1,0 +1,10 @@
+{
+  "name": "@ghostmile/agent",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "keeper:push": "tsx --env-file=../.env push.ts",
+    "typecheck": "tsc --noEmit -p ."
+  }
+}

@@ -1,0 +1,50 @@
+.arch-atlas {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  background: var(--color-paper);
+}
+.arch-atlas-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+.arch-atlas-map {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+.arch-atlas-mapcanvas {
+  position: absolute;
+  inset: 0;
+}
+.arch-atlas-ask {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 2;
+}
+.arch-atlas-keeper {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  bottom: var(--space-4);
+  width: min(420px, calc(100% - 2 * var(--space-4)));
+  z-index: 3;
+  overflow: auto;
+  background: var(--color-paper-2);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+.arch-atlas-status {
+  margin: auto;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--color-muted);
+}
+@media (max-width: 760px) {
+  .arch-atlas { height: auto; min-height: 100dvh; }
+  .arch-atlas-body { flex-direction: column; }
+  .arch-atlas-map { min-height: 60vh; }
+}

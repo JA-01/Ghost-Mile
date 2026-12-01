@@ -63,7 +63,7 @@ export interface KeeperAgentConfig {
         temperature: number;
         tools: KeeperClientTool[];
         built_in_tools: {
-          end_call: Record<string, never>;
+          end_call: { name: "end_call"; description: string; params: { system_tool_type: "end_call" } };
         };
       };
     };
@@ -156,7 +156,7 @@ export function buildKeeperConfig(
             },
           ],
           built_in_tools: {
-            end_call: {},
+            end_call: { name: "end_call", description: "", params: { system_tool_type: "end_call" } },
           },
         },
       },

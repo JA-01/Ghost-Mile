@@ -1,0 +1,141 @@
+.gm-map {
+  position: relative;
+  height: 100%;
+  background: var(--color-paper);
+}
+
+.gm-map__canvas {
+  position: absolute;
+  inset: 0;
+}
+
+.gm-map .maplibregl-ctrl-attrib {
+  background: color-mix(in oklch, var(--color-paper) 85%, transparent);
+  color: var(--color-muted);
+  font-family: var(--font-body);
+}
+
+.gm-map .maplibregl-ctrl-attrib a {
+  color: var(--color-ink-2);
+}
+
+/* A place: 44px hit area, a modest ring with the open count. */
+.gm-map-place {
+  --gm-place-size: 20px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.gm-map-place:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.gm-map-place__ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--gm-place-size);
+  height: var(--gm-place-size);
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-pill);
+  background: var(--color-paper);
+  transition: border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
+}
+
+.gm-map-place.is-sealed .gm-map-place__ring::after {
+  content: '';
+  position: absolute;
+  inset: calc(-1 * var(--space-1) - 2px);
+  border: 1.5px dashed var(--color-muted);
+  border-radius: var(--radius-pill);
+}
+
+.gm-map-place.is-empty .gm-map-place__ring {
+  width: var(--space-3);
+  height: var(--space-3);
+  border-color: var(--color-rule);
+  background: var(--color-rule);
+}
+
+.gm-map-place__count {
+  font-size: calc(var(--text-sm) - 3px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.gm-map-place__name {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  translate: 0 -50%;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: color-mix(in oklch, var(--color-paper) 90%, transparent);
+  color: var(--color-ink);
+  font-size: var(--text-sm);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.gm-map-place:hover .gm-map-place__name,
+.gm-map-place:focus-visible .gm-map-place__name,
+.gm-map-place.is-selected .gm-map-place__name {
+  opacity: 1;
+}
+
+.gm-map-place:hover .gm-map-place__ring {
+  transform: scale(1.1);
+}
+
+.gm-map-place.is-selected .gm-map-place__ring {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.gm-map-place.is-selected .gm-map-place__name {
+  color: var(--color-accent);
+}
+
+.gm-map-place__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.gm-map-place.is-arrived .gm-map-place__glow {
+  animation: gm-arrival 1400ms var(--ease) 1;
+}
+
+@keyframes gm-arrival {
+  0% { opacity: 0.55; transform: scale(0.4); }
+  100% { opacity: 0; transform: scale(1.8); }
+}
+
+.gm-map-car {
+  width: 24px;
+  height: 24px;
+  pointer-events: none;
+}
+
+.gm-map-car svg {
+  fill: var(--color-accent);
+  stroke: var(--color-paper);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}

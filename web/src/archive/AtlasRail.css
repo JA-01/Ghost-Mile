@@ -1,0 +1,323 @@
+/* Hallmark: locked system DESIGN.md (Ghost Mile), app screen, genre atmospheric */
+/* Critique: the rail stays quiet beside the night map; the fragment is the one human voice, Drive here the one warm signal. */
+
+.arch-rail {
+  box-sizing: border-box;
+  inline-size: 380px;
+  max-inline-size: 100%;
+  block-size: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--color-paper-2);
+  border-inline-start: var(--rule-hair) solid var(--color-rule);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  line-height: 1.5;
+}
+
+.arch-rail-panel {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 100%;
+  animation: arch-rail-in var(--dur) var(--ease) both;
+}
+
+@keyframes arch-rail-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--space-3));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.arch-rail-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border-block-end: var(--rule-hair) solid var(--color-rule);
+}
+
+.arch-rail-title {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  line-height: 1.15;
+  color: var(--color-ink);
+}
+
+.arch-rail-subtitle {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--color-ink);
+}
+
+.arch-rail-lede {
+  margin: 0;
+  color: var(--color-ink-2);
+}
+
+.arch-rail-mile {
+  margin: 0;
+  color: var(--color-muted);
+}
+
+.arch-rail-num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The fragment: one sentence a person left. */
+.arch-rail-fragment {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.arch-rail-quote {
+  margin: 0;
+}
+
+.arch-rail-quote p {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  line-height: 1.35;
+  color: var(--color-ink);
+}
+
+.arch-rail-caption {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.arch-rail-quiet {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+/* Controls */
+.arch-rail-primary,
+.arch-rail-secondary {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  min-block-size: 44px;
+  padding-inline: var(--space-5);
+  border-radius: var(--radius-control);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.arch-rail-primary {
+  border: var(--rule-hair) solid var(--color-accent);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+}
+
+.arch-rail-primary:hover {
+  background: color-mix(in oklch, var(--color-accent), var(--color-ink) 18%);
+}
+
+.arch-rail-primary:active {
+  background: color-mix(in oklch, var(--color-accent), var(--color-paper) 12%);
+  transform: translateY(1px);
+}
+
+.arch-rail-secondary {
+  border: var(--rule-hair) solid var(--color-rule);
+  background: transparent;
+  color: var(--color-ink);
+}
+
+.arch-rail-secondary:hover {
+  background: var(--color-paper-3);
+}
+
+.arch-rail-secondary:active {
+  background: var(--color-paper-3);
+  transform: translateY(1px);
+}
+
+.arch-rail-primary:disabled,
+.arch-rail-secondary:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+  transform: none;
+}
+
+.arch-rail-primary:focus-visible,
+.arch-rail-secondary:focus-visible,
+.arch-rail-place:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  transition: none;
+}
+
+/* Place list: rows are buttons, grouped by hairlines, no cards. */
+.arch-rail-places {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arch-rail-places li + li {
+  border-block-start: var(--rule-hair) solid var(--color-rule);
+}
+
+.arch-rail-place {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'name glyphs'
+    'mile glyphs';
+  align-items: center;
+  column-gap: var(--space-4);
+  inline-size: 100%;
+  min-block-size: 44px;
+  padding: var(--space-3) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  text-align: start;
+  cursor: pointer;
+}
+
+.arch-rail-place:hover {
+  background: var(--color-paper-3);
+}
+
+.arch-rail-place:active {
+  background: var(--color-paper-3);
+  transform: translateY(1px);
+}
+
+.arch-rail-place:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.arch-rail-place-name {
+  grid-area: name;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.arch-rail-place-mile {
+  grid-area: mile;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.arch-rail-glyphs {
+  grid-area: glyphs;
+  display: inline-flex;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--color-ink-2);
+}
+
+.arch-rail-glyph {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.arch-rail-glyph-mark {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Selected place */
+.arch-rail-states {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.arch-rail-states li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.arch-rail-themes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.arch-rail-themes ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--color-ink-2);
+}
+
+.arch-rail-footer {
+  margin-block-start: auto;
+  padding: var(--space-5);
+}
+
+.arch-rail-footer p {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
+.arch-rail-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arch-rail-panel {
+    animation: none;
+  }
+
+  .arch-rail-primary,
+  .arch-rail-secondary,
+  .arch-rail-place {
+    transition: none;
+  }
+
+  .arch-rail-primary:active,
+  .arch-rail-secondary:active,
+  .arch-rail-place:active {
+    transform: none;
+  }
+}

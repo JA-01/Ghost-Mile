@@ -1,0 +1,149 @@
+.kpr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 0;
+  max-height: 100%;
+  padding: var(--space-4);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  animation: kpr-in var(--dur) var(--ease);
+}
+
+.kpr-head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.kpr-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 500;
+}
+
+.kpr-where {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.kpr-mile {
+  font-variant-numeric: tabular-nums;
+}
+
+.kpr-log {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 50vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.kpr-msg {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-2);
+  border-top: var(--rule-hair) solid var(--color-rule);
+}
+
+.kpr-msg:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.kpr-who {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.kpr-text {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.kpr-msg--you .kpr-text {
+  color: var(--color-ink-2);
+}
+
+.kpr-msg--note .kpr-text {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.kpr-status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.kpr-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.kpr-label {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.kpr-input {
+  height: 44px;
+  padding: 0 var(--space-3);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  font: inherit;
+}
+
+.kpr-input:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.kpr-input:disabled {
+  opacity: 0.6;
+}
+
+.kpr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.kpr-panel :focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+@keyframes kpr-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-2));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kpr-panel {
+    animation: none;
+  }
+}

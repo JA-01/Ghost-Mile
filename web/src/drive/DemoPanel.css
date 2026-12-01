@@ -1,0 +1,114 @@
+.drv-demo {
+  position: absolute;
+  top: var(--space-4);
+  left: var(--space-4);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 280px;
+  font-family: var(--font-body);
+  color: var(--color-ink);
+}
+
+.drv-demo__toggle {
+  min-height: 44px;
+  padding: 0 var(--space-4);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
+  color: var(--color-ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.drv-demo__toggle:hover {
+  background: var(--color-paper-3);
+}
+
+.drv-demo__toggle[aria-expanded='true'] {
+  border-color: var(--color-accent);
+}
+
+.drv-demo__toggle:focus-visible,
+.drv-demo__speed select:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.drv-demo__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+  padding: var(--space-4);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-2);
+  animation: drv-demo-in var(--dur) var(--ease);
+}
+
+.drv-demo__row {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.drv-demo__row > * {
+  flex: 1;
+}
+
+.drv-demo__date {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-base);
+}
+
+.drv-demo__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.drv-demo__error {
+  margin: 0;
+  color: var(--color-record);
+  font-size: var(--text-sm);
+}
+
+.drv-demo__speed {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--color-ink-2);
+}
+
+.drv-demo__speed select {
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: var(--rule-hair) solid var(--color-rule);
+  border-radius: var(--radius-control);
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes drv-demo-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .drv-demo__body {
+    animation: none;
+  }
+}
