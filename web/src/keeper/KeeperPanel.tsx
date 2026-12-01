@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   ConversationProvider,
@@ -98,15 +98,12 @@ function KeeperConversation({
   const [playing, setPlaying] = useState(false);
   /** The traveler's own mic choice; ghost clips mute the mic on top of it. */
   const [userMuted, setUserMuted] = useState(false);
-  const [draft, setDraft] = useState('');
   const [showEarlier, setShowEarlier] = useState(false);
 
   const nextId = useRef(0);
-  const pendingSent = useRef<string[]>([]);
   const details = useRef<PlaceDetail[]>([]);
   const recorderTimer = useRef<number | undefined>(undefined);
   const logRef = useRef<HTMLOListElement>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
   const placeIdRef = useRef(placeId);
   const sessionsStarted = useRef(0);
   const sentSeq = useRef<number | null>(null);
@@ -145,12 +142,6 @@ function KeeperConversation({
       }
       // Drive events are the app talking, not the traveler.
       if (text.startsWith(DRIVE_MARKER)) return;
-      // Typed messages are logged on send; skip their echo.
-      const echo = pendingSent.current.indexOf(text);
-      if (echo >= 0) {
-        pendingSent.current.splice(echo, 1);
-        return;
-      }
       append('you', text);
       if (voice) setAwaitingReply(true);
     },
@@ -283,10 +274,6 @@ function KeeperConversation({
   }, [drive, driveEvent, status, sendUserMessage]);
 
   useEffect(() => {
-    if (status === 'connected' && !voice && !drive) inputRef.current?.focus();
-  }, [status, voice, drive]);
-
-  useEffect(() => {
     const el = logRef.current;
     if (el) el.scrollTop = el.scrollHeight;
   }, [log, awaitingReply]);
@@ -343,17 +330,6 @@ function KeeperConversation({
     if (typeof params.place_id === 'string') onShowPlace?.(params.place_id);
   });
 
-  function send(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const text = draft.trim();
-    if (!text || status !== 'connected') return;
-    pendingSent.current.push(text);
-    append('you', text);
-    setAwaitingReply(true);
-    sendUserMessage(text);
-    setDraft('');
-  }
-
   function close() {
     window.clearTimeout(recorderTimer.current);
     endSession();
@@ -375,8 +351,7 @@ function KeeperConversation({
           : isMuted
             ? 'Your microphone is off.'
             : 'The Keeper is listening.';
-    } else if (awaitingReply) statusText = 'The Keeper is thinking.';
-    else if (drive) statusText = 'Riding along.';
+    } else if (drive) statusText = 'Riding along.';
   } else if (connected && !starting) statusText = 'The conversation has ended.';
   else statusText = 'Connecting to the Keeper';
 
@@ -437,7 +412,8 @@ function KeeperConversation({
       if (playing || (voice && clipPlaying)) word = 'Playing a voice';
       else if (voice && isSpeaking) word = 'Speaking';
       else if (awaitingReply) word = 'Thinking';
-      else word = 'Listening';
+      else if (voice && isMuted) word = 'Mic off';
+      else word = voice ? 'Listening' : 'Riding along';
     } else if (starting) word = connected || attempt > 0 ? 'Reconnecting' : 'Connecting';
     else word = 'Offline';
     const problem = broken || (!live && !starting) ? statusText : null;
@@ -461,7 +437,7 @@ function KeeperConversation({
             </p>
           ) : live ? (
             <p className="kpr-drive-latest kpr-drive-latest--empty">
-              The Keeper rides along and speaks up as you reach each place.
+              {voice ? 'Ask the Keeper a question out loud.' : 'The Keeper points out voices along the road.'}
             </p>
           ) : null}
           {after.map((entry) => (
@@ -500,30 +476,6 @@ function KeeperConversation({
             )}
           </>
         )}
-
-        <form className="kpr-drive-form" onSubmit={send}>
-          <label className="gm-visually-hidden" htmlFor="kpr-input">
-            Ask the Keeper something
-          </label>
-          <input
-            id="kpr-input"
-            ref={inputRef}
-            className="kpr-input kpr-drive-input"
-            type="text"
-            autoComplete="off"
-            enterKeyHint="send"
-            placeholder="Ask the Keeper something"
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-          />
-          <button
-            type="submit"
-            className="gm-btn gm-btn--secondary"
-            disabled={!live || draft.trim() === ''}
-          >
-            Ask
-          </button>
-        </form>
       </section>
     );
   }
@@ -553,35 +505,13 @@ function KeeperConversation({
         {statusText}
       </p>
 
-      <form className="kpr-form" onSubmit={send}>
-        <label className="kpr-label" htmlFor="kpr-input">
-          {voice ? 'Speak, or type your question' : 'Your question'}
-        </label>
-        <input
-          id="kpr-input"
-          ref={inputRef}
-          className="kpr-input"
-          type="text"
-          autoComplete="off"
-          value={draft}
-          disabled={!live}
-          onChange={(event) => setDraft(event.target.value)}
-        />
-        <div className="kpr-actions">
-          <button
-            type="submit"
-            className="gm-btn gm-btn--secondary"
-            disabled={!live || draft.trim() === ''}
-          >
-            Send
-          </button>
-          {micButton}
-          {reconnectButton}
-          <button type="button" className="gm-btn gm-btn--secondary" onClick={close}>
-            {voice ? 'End the conversation' : 'Close'}
-          </button>
-        </div>
-      </form>
+      <div className="kpr-actions">
+        {micButton}
+        {reconnectButton}
+        <button type="button" className="gm-btn gm-btn--secondary" onClick={close}>
+          {voice ? 'End the conversation' : 'Close'}
+        </button>
+      </div>
     </section>
   );
 }

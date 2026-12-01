@@ -32,7 +32,7 @@ const STEPS: Step[] = [
     heading: 'The Keeper',
     body: [
       'An archivist rides along. It tells you when you’re near a voice and answers your questions.',
-      'Type to it in the panel on the right.',
+      'Ask the Keeper out loud. Its replies also appear on screen.',
     ],
     figure: KeeperFigure,
   },
