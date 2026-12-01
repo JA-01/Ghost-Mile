@@ -96,7 +96,7 @@ export function HeardFacts({ stats, onSelectPlace }: HeardFactsProps) {
   if (stats.themes.length === 0 && facts.length === 0) return <></>;
 
   return (
-    <section className="arch-facts" aria-label="What the archive holds">
+    <section className="arch-facts" aria-label="What the road holds">
       {stats.themes.length > 0 && (
         <div className="arch-facts-col">
           <h2 className="arch-facts-title">What the voices are about</h2>

@@ -606,6 +606,10 @@ export function RoadInTime({
           Faded
         </li>
       </ul>
+
+      <figcaption className="arch-rit-note">
+        Each line follows one voice, from the day it was left to now, or to the day it ends.
+      </figcaption>
     </figure>
   );
 }

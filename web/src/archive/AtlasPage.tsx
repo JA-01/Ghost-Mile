@@ -13,7 +13,8 @@ export function AtlasPage() {
   const route = useRoute();
   const places = usePlaces();
   const stats = useStats();
-  const selectedPlaceId = params.get('place');
+  const rawPlaceId = params.get('place');
+  const selectedPlaceId = rawPlaceId && rawPlaceId.trim() !== '' ? rawPlaceId : null;
   const [focusPlaceId, setFocusPlaceId] = useState<string | null>(selectedPlaceId);
   const [keeperOpen, setKeeperOpen] = useState(false);
 
@@ -61,6 +62,7 @@ export function AtlasPage() {
               )}
             </div>
             <AtlasRail
+              routeName={route.data!.name}
               stats={stats.data!}
               places={places.data!}
               selectedPlaceId={selectedPlaceId}

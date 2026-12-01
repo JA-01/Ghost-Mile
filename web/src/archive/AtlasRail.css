@@ -254,6 +254,11 @@
   align-items: center;
 }
 
+.arch-rail-empty {
+  font-size: var(--text-sm);
+  color: var(--color-muted);
+}
+
 /* Selected place */
 .arch-rail-states {
   margin: 0;

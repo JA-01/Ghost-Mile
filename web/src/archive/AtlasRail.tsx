@@ -4,6 +4,8 @@ import { Mark } from './Mark.tsx';
 import './AtlasRail.css';
 
 interface AtlasRailProps {
+  /** The route's own name, so the rail never invents a second title. */
+  routeName: string;
   stats: ArchiveStats;
   places: PlaceSummary[];
   selectedPlaceId: string | null;
@@ -18,6 +20,11 @@ function mileText(mile: number): string {
 
 function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** True when a place is named for its own mile ("Mile 50"), so the mile is not printed twice. */
+function nameIsMile(place: Pick<PlaceSummary, 'name' | 'mile'>): boolean {
+  return place.name.trim().toLowerCase() === `mile ${mileText(place.mile)}`;
 }
 
 /** "Seventeen voices are on this road at six places. One is sealed." */
@@ -41,25 +48,18 @@ function totalsSentence(totals: ArchiveStats['totals']): string {
   return parts.join(' ');
 }
 
-/** "3 open, 1 sealed"; zero states left out. */
-function countsInWords(counts: PlaceSummary['counts']): string {
-  const parts: string[] = [];
-  if (counts.open > 0) parts.push(`${counts.open} open`);
-  if (counts.sealed > 0) parts.push(`${counts.sealed} sealed`);
-  if (counts.faded > 0) parts.push(`${counts.faded} faded`);
-  return parts.join(', ');
-}
-
 function CountGlyphs({ counts }: { counts: PlaceSummary['counts'] }) {
   return (
     <span className="arch-rail-glyphs">
-      <span className="arch-rail-glyph">
-        <span aria-hidden="true" className="arch-rail-glyph-mark">
-          <Mark lifetime="memory" state="open" size={12} />
+      {counts.open > 0 ? (
+        <span className="arch-rail-glyph">
+          <span aria-hidden="true" className="arch-rail-glyph-mark">
+            <Mark lifetime="memory" state="open" size={12} />
+          </span>
+          {counts.open}
+          <span className="arch-rail-sr"> open</span>
         </span>
-        {counts.open}
-        <span className="arch-rail-sr"> open</span>
-      </span>
+      ) : null}
       {counts.sealed > 0 && (
         <span className="arch-rail-glyph">
           <span aria-hidden="true" className="arch-rail-glyph-mark">
@@ -78,11 +78,15 @@ function CountGlyphs({ counts }: { counts: PlaceSummary['counts'] }) {
           <span className="arch-rail-sr"> faded</span>
         </span>
       )}
+      {counts.open + counts.sealed + counts.faded === 0 ? (
+        <span className="arch-rail-empty">No voices</span>
+      ) : null}
     </span>
   );
 }
 
 function RoadOverview({
+  routeName,
   stats,
   places,
   onSelectPlace,
@@ -94,7 +98,7 @@ function RoadOverview({
   return (
     <div className="arch-rail-panel">
       <header className="arch-rail-section">
-        <h2 className="arch-rail-title">Route 66, Seligman to Kingman</h2>
+        <h2 className="arch-rail-title">{routeName}</h2>
         <p className="arch-rail-lede">{totalsSentence(stats.totals)}</p>
       </header>
 
@@ -126,9 +130,11 @@ function RoadOverview({
               <li key={place.id}>
                 <button type="button" className="arch-rail-place" onClick={() => onSelectPlace(place.id)}>
                   <span className="arch-rail-place-name">{place.name}</span>
-                  <span className="arch-rail-place-mile">
-                    Mile <span className="arch-rail-num">{mileText(place.mile)}</span>
-                  </span>
+                  {nameIsMile(place) ? null : (
+                    <span className="arch-rail-place-mile">
+                      Mile <span className="arch-rail-num">{mileText(place.mile)}</span>
+                    </span>
+                  )}
                   <CountGlyphs counts={place.counts} />
                 </button>
               </li>
@@ -138,7 +144,7 @@ function RoadOverview({
       )}
 
       <footer className="arch-rail-footer">
-        <p>The voices on this demo road were written for the demo.</p>
+        <p>The voices on this demo road were written for the demo. Voices you leave are real.</p>
       </footer>
     </div>
   );
@@ -154,7 +160,7 @@ function PlacePanel({
   onDriveHere: (placeId: string) => void;
 }) {
   const { counts } = place;
-  const summary = countsInWords(counts);
+  const empty = counts.open === 0 && counts.sealed === 0 && counts.faded === 0;
 
   return (
     <div className="arch-rail-panel">
@@ -166,13 +172,15 @@ function PlacePanel({
 
       <header className="arch-rail-section">
         <h2 className="arch-rail-title">{place.name}</h2>
-        <p className="arch-rail-mile">
-          Mile <span className="arch-rail-num">{mileText(place.mile)}</span>
-        </p>
+        {nameIsMile(place) ? null : (
+          <p className="arch-rail-mile">
+            Mile <span className="arch-rail-num">{mileText(place.mile)}</span>
+          </p>
+        )}
       </header>
 
       <section className="arch-rail-section" aria-label="Voices here">
-        {summary === '' ? (
+        {empty ? (
           <p className="arch-rail-lede">No voices are here yet. You could leave the first.</p>
         ) : (
           <ul className="arch-rail-states">
@@ -215,7 +223,7 @@ function PlacePanel({
         )}
 
         {place.lastActivityAt && (
-          <p className="arch-rail-quiet">Last voice left {dateInWords(place.lastActivityAt)}</p>
+          <p className="arch-rail-quiet">The newest voice here was left on {dateInWords(place.lastActivityAt)}.</p>
         )}
       </section>
 
@@ -225,11 +233,15 @@ function PlacePanel({
         </button>
         <p className="arch-rail-quiet">You hear these voices only when you reach this place.</p>
       </section>
+
+      <footer className="arch-rail-footer">
+        <p>The voices on this demo road were written for the demo. Voices you leave are real.</p>
+      </footer>
     </div>
   );
 }
 
-export function AtlasRail({ stats, places, selectedPlaceId, onSelectPlace, onDriveHere }: AtlasRailProps) {
+export function AtlasRail({ routeName, stats, places, selectedPlaceId, onSelectPlace, onDriveHere }: AtlasRailProps) {
   const selected = selectedPlaceId === null ? undefined : places.find((p) => p.id === selectedPlaceId);
 
   return (
@@ -237,7 +249,14 @@ export function AtlasRail({ stats, places, selectedPlaceId, onSelectPlace, onDri
       {selected ? (
         <PlacePanel key={selected.id} place={selected} onSelectPlace={onSelectPlace} onDriveHere={onDriveHere} />
       ) : (
-        <RoadOverview key="road" stats={stats} places={places} onSelectPlace={onSelectPlace} onDriveHere={onDriveHere} />
+        <RoadOverview
+          key="road"
+          routeName={routeName}
+          stats={stats}
+          places={places}
+          onSelectPlace={onSelectPlace}
+          onDriveHere={onDriveHere}
+        />
       )}
     </aside>
   );
