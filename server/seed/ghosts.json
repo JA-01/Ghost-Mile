@@ -1,0 +1,320 @@
+[
+  {
+    "id": "g_sel_roadtrip",
+    "placeId": "seligman",
+    "threadId": "g_sel_roadtrip",
+    "replyToId": null,
+    "createdAt": "2024-06-09T04:40:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "beginnings"
+    ],
+    "language": "eng",
+    "text": "[laughs] Okay. First road trip ever. I'm nineteen, the car is older than me, and the guy at the gas station just told me this is where the old road starts making sense. I don't know what that means yet. I'll tell you at the other end.",
+    "voiceId": "bIHbv24MWmeRgasZH58o",
+    "voiceName": "Will",
+    "preset": "car",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_sel_father",
+    "placeId": "seligman",
+    "threadId": "g_sel_father",
+    "replyToId": null,
+    "createdAt": "2022-10-03T14:15:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "family",
+      "loss"
+    ],
+    "language": "eng",
+    "text": "My dad drove a delivery truck through here for twenty-two years. He always said this town was the last place a person could get a decent breakfast. He passed in August. [pause] The breakfast is still decent, Dad.",
+    "voiceId": "XrExE9yKIg1WjnnlVkGX",
+    "voiceName": "Matilda",
+    "preset": "town",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_sel_japanese",
+    "placeId": "seligman",
+    "threadId": "g_sel_japanese",
+    "replyToId": null,
+    "createdAt": "2025-10-19T23:30:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "family",
+      "beginnings"
+    ],
+    "language": "jpn",
+    "text": "初めてのアメリカです。子どもの頃、父が若い頃にここで撮った写真をよく見せてくれました。今、私はその写真の中に立っています。",
+    "voiceId": "cgSgspJ2msm6clMCkdW9",
+    "voiceName": "Jessica",
+    "preset": "town",
+    "languageCode": "ja"
+  },
+  {
+    "id": "g_cav_trucker",
+    "placeId": "caverns",
+    "threadId": "g_cav_trucker",
+    "replyToId": null,
+    "createdAt": "2023-07-27T09:50:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "strange"
+    ],
+    "language": "eng",
+    "text": "Two in the morning, I'm hauling produce west, and there's a man standing by the caverns sign in a full suit. No car. No bag. He waves like he knows me. I didn't stop. [pause] Twenty years driving, and that's the one I still think about.",
+    "voiceId": "pqHfZKP75CvOlQylNhV4",
+    "voiceName": "Bill",
+    "preset": "car",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_cav_1998",
+    "placeId": "caverns",
+    "threadId": "g_cav_1998",
+    "replyToId": null,
+    "createdAt": "2025-05-11T20:05:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "family",
+      "home"
+    ],
+    "language": "eng",
+    "text": "My dad brought me down into these caverns in 1998. I was seven. I remember the cold, and him saying, listen, you can hear how big it is. I brought my own kid today. She said the exact same thing.",
+    "voiceId": "iP95p4xoKVk53GoZ742B",
+    "voiceName": "Chris",
+    "preset": "cavern",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_cav_reply",
+    "placeId": "caverns",
+    "threadId": "g_cav_1998",
+    "replyToId": "g_cav_1998",
+    "createdAt": "2026-02-14T17:20:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "family",
+      "gratitude"
+    ],
+    "language": "eng",
+    "text": "I heard your message about 1998. My mom brought me here that same summer. Maybe we were on the same tour. [softly] I hope your dad knows you remember.",
+    "voiceId": "EXAVITQu4vr4xnSDxMaL",
+    "voiceName": "Sarah",
+    "preset": "roadside",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_ps_hometown",
+    "placeId": "peach-springs",
+    "threadId": "g_ps_hometown",
+    "replyToId": null,
+    "createdAt": "2024-09-15T05:10:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "leaving",
+      "home"
+    ],
+    "language": "eng",
+    "text": "I think I'm going to leave my hometown. [shaky breath] Everyone I love is here, and I'm still going. I'm terrified. If you're hearing this, I either did it or I didn't, and I don't know which one I'm hoping for.",
+    "voiceId": "FGY2WhTYpPnrIDTdsKH5",
+    "voiceName": "Laura",
+    "preset": "car",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_ps_reply1",
+    "placeId": "peach-springs",
+    "threadId": "g_ps_hometown",
+    "replyToId": "g_ps_hometown",
+    "createdAt": "2025-03-03T01:45:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "leaving",
+      "advice"
+    ],
+    "language": "eng",
+    "text": "To the person who was terrified. I left mine from this exact stretch of road, fourteen years ago. It was the best decision I ever made, and it hurt every single day of the first year. Both of those are true.",
+    "voiceId": "CwhRBWXzGAHq8TQ4Fs17",
+    "voiceName": "Roger",
+    "preset": "roadside",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_ps_reply2",
+    "placeId": "peach-springs",
+    "threadId": "g_ps_hometown",
+    "replyToId": "g_ps_reply1",
+    "createdAt": "2026-08-22T03:30:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "leaving",
+      "beginnings"
+    ],
+    "language": "eng",
+    "text": "I heard both of these last year, parked right here, and I turned around and went home. This time I didn't turn around. [laughs softly] Okay. Okay. I'm doing it.",
+    "voiceId": "TX3LPaxmHKxFdv7VOQHJ",
+    "voiceName": "Liam",
+    "preset": "car",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_ps_tonight",
+    "placeId": "peach-springs",
+    "threadId": "g_ps_tonight",
+    "replyToId": null,
+    "createdAt": "-17h",
+    "lifetime": "ephemeral",
+    "sealedUntil": null,
+    "themes": [
+      "advice"
+    ],
+    "language": "eng",
+    "text": "Whoever's out here tonight: pull off past the next bridge and kill your headlights for one minute. You'll see why. This one's only for today.",
+    "voiceId": "N2lVS1w4EtoT3dr4eOWO",
+    "voiceName": "Callum",
+    "preset": "roadside",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_m50_gas",
+    "placeId": "mile-50",
+    "threadId": "g_m50_gas",
+    "replyToId": null,
+    "createdAt": "-28d",
+    "lifetime": "echo",
+    "sealedUntil": null,
+    "themes": [
+      "warning"
+    ],
+    "language": "eng",
+    "text": "Practical ghost here. If your gas light came on before this point, turn back to Peach Springs. There's nothing you can count on between here and Kingman but beautiful, empty nothing.",
+    "voiceId": "pNInz6obpgDQGcFmaJgB",
+    "voiceName": "Adam",
+    "preset": "roadside",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_m50_brother",
+    "placeId": "mile-50",
+    "threadId": "g_m50_brother",
+    "replyToId": null,
+    "createdAt": "2025-12-07T06:30:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "regret",
+      "family"
+    ],
+    "language": "eng",
+    "text": "My brother and I had the worst fight of our lives right about here. I said something I can't take back. We drove the rest of the way to Kingman without a word. [pause] That was eight years ago. We still haven't really talked.",
+    "voiceId": "nPczCjzI2devNBz1zQrb",
+    "voiceName": "Brian",
+    "preset": "car",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_m50_reply",
+    "placeId": "mile-50",
+    "threadId": "g_m50_brother",
+    "replyToId": "g_m50_brother",
+    "createdAt": "2026-04-09T15:10:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "regret",
+      "advice"
+    ],
+    "language": "eng",
+    "text": "Call him. I didn't call mine, and now I can't. I'm not saying that to scare you. I'm saying it because I'd give anything to have your problem.",
+    "voiceId": "Xb7hH8MSUJpSbSDYk0k2",
+    "voiceName": "Alice",
+    "preset": "roadside",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_hb_friday",
+    "placeId": "hackberry",
+    "threadId": "g_hb_friday",
+    "replyToId": null,
+    "createdAt": "2025-08-02T00:55:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "love",
+      "solitude"
+    ],
+    "language": "eng",
+    "text": "I used to drive this stretch every Friday to see her. Four hours each way. We broke up eleven years ago. [pause] I still take this road sometimes. Nobody's waiting at the end of it now. I just like that it's the same.",
+    "voiceId": "cjVigY5qzO86Huf0OWal",
+    "voiceName": "Eric",
+    "preset": "car",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_hb_capsule",
+    "placeId": "hackberry",
+    "threadId": "g_hb_capsule",
+    "replyToId": null,
+    "createdAt": "-182d",
+    "lifetime": "memory",
+    "sealedUntil": "+183d",
+    "themes": [
+      "beginnings"
+    ],
+    "language": "eng",
+    "text": "Hi, future person. I'm sealing this for one year, because I've just decided to start over, and I want someone to know what it sounded like the day I chose to. By the time you hear this, I'll know if it worked. You won't. That feels fair.",
+    "voiceId": "hpp4J3VqNfWAUOO0d1Us",
+    "voiceName": "Bella",
+    "preset": "store",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_hb_stranger",
+    "placeId": "hackberry",
+    "threadId": "g_hb_stranger",
+    "replyToId": null,
+    "createdAt": "2026-01-19T02:40:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "solitude",
+      "advice"
+    ],
+    "language": "eng",
+    "text": "If you're driving tonight because you can't sit still at home, me too. You don't have to fix anything by the end of this road. You just have to get to the end of it.",
+    "voiceId": "pFZP5JQG7iQjIQuC4Bku",
+    "voiceName": "Lily",
+    "preset": "store",
+    "languageCode": "en"
+  },
+  {
+    "id": "g_km_end",
+    "placeId": "kingman",
+    "threadId": "g_km_end",
+    "replyToId": null,
+    "createdAt": "2024-06-10T01:20:00Z",
+    "lifetime": "memory",
+    "sealedUntil": null,
+    "themes": [
+      "beginnings",
+      "gratitude"
+    ],
+    "language": "eng",
+    "text": "It's me again, from Seligman. The nineteen-year-old. [laughs] Okay, I get it now. The old road doesn't make sense. It makes you slow down until you do. Kingman. I made it.",
+    "voiceId": "bIHbv24MWmeRgasZH58o",
+    "voiceName": "Will",
+    "preset": "town",
+    "languageCode": "en"
+  }
+]
