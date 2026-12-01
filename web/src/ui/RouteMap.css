@@ -19,11 +19,16 @@
   color: var(--color-ink-2);
 }
 
+/* MapLibre positions marker roots by transform from the top-left; they must stay out of flow. */
+.maplibregl-marker.gm-map-place,
+.maplibregl-marker.gm-map-car {
+  position: absolute;
+}
+
 /* A place: 44px hit area, a ring holding its mark, and an always-visible label beside it. */
 .gm-map-place {
   --gm-place-size: 20px;
   --gm-halo: var(--color-paper);
-  position: relative;
   display: grid;
   place-items: center;
   width: 44px;

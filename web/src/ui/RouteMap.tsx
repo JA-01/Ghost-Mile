@@ -157,6 +157,23 @@ export function RouteMap({
         firstSymbol,
       );
       instance.setTerrain({ source: 'gm-dem', exaggeration: TERRAIN_EXAGGERATION });
+      // Markers are placed at the elevation known on the last move; DEM tiles arriving later
+      // raise the road under them without a move, so re-place them once the tiles land.
+      let refreshQueued = false;
+      const refreshMarkers = () => {
+        if (refreshQueued) return;
+        refreshQueued = true;
+        requestAnimationFrame(() => {
+          refreshQueued = false;
+          for (const { marker } of markersRef.current.values()) marker.setLngLat(marker.getLngLat());
+          const car = carRef.current;
+          if (car) car.setLngLat(car.getLngLat());
+        });
+      };
+      instance.on('sourcedata', (e) => {
+        if (e.sourceId === 'gm-dem') refreshMarkers();
+      });
+      instance.on('idle', refreshMarkers);
       instance.setSky({
         'sky-color': tokenColor('--color-paper'),
         'horizon-color': tokenColor('--color-paper-3'),
