@@ -1,0 +1,26 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "server": {
+      "root": "server",
+      "framework": "express",
+      "entrypoint": "src/app.ts",
+      "functions": {
+        "src/app.ts": {
+          "includeFiles": "{seed,../node_modules/@ffmpeg-installer/linux-x64,../node_modules/@ffprobe-installer/linux-x64,node_modules/@ffmpeg-installer/linux-x64,node_modules/@ffprobe-installer/linux-x64}/**"
+        }
+      }
+    },
+    "web": {
+      "root": "web",
+      "framework": "vite",
+      "devCommand": "npm run dev -- --mode vercel --port $PORT --strictPort",
+      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+    }
+  },
+  "rewrites": [
+    { "source": "/api/:path*", "destination": { "service": "server" } },
+    { "source": "/audio/:path*", "destination": { "service": "server" } },
+    { "source": "/(.*)", "destination": { "service": "web" } }
+  ]
+}

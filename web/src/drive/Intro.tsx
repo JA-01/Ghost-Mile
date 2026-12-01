@@ -251,7 +251,7 @@ function KeeperFigure(): JSX.Element {
         <span className="intro-keeper-name">The Keeper</span>
         You’re a mile from a voice.
       </p>
-      <p className="intro-keeper-you">What did the Japanese one say?</p>
+      <p className="intro-keeper-you">What's the story behind the old photos?</p>
       <p className="intro-keeper-you">Did anyone answer her?</p>
     </div>
   );

@@ -5,6 +5,7 @@ import { getDb } from '../store.ts';
 
 export const statsRouter = Router();
 
-statsRouter.get('/api/stats', (req, res) => {
-  res.json(computeStats(getDb(), nowOf(req)));
+statsRouter.get('/api/stats', async (req, res) => {
+  const now = nowOf(req);
+  res.json(computeStats(await getDb(), now));
 });

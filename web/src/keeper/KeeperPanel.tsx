@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import {
   ConversationProvider,
@@ -19,14 +19,16 @@ export interface KeeperPanelProps {
   scope: 'place' | 'road' | 'drive';
   /** place scope: required. drive scope: the place the car is currently parked at, or null/undefined while driving. play_ghost and open_recorder use it at call time. */
   placeId?: string | null;
-  /** drive scope: every new `seq` is sent to the Keeper as a hidden message "[drive] <text>" so it narrates; never shown as a traveler message. */
-  driveEvent?: { seq: number; text: string } | null;
+  /** Drive scope: the latest hidden "[drive] <text>" update for the Keeper to narrate. */
+  driveEvent?: { seq: number; text: string; arrivalSeq?: number } | null;
+  currentArrival?: number | null;
+  arrivalHold?: number | null;
+  onArrivalReady?(seq: number): void;
   onShowPlace?(placeId: string): void;
   onClose?(): void; // not used in drive scope (always on, no Close button)
   /** Called whenever the Keeper starts or stops speaking out loud (voice mode). */
   onSpeakingChange?(speaking: boolean): void;
-  /** Called with true while the Keeper is a connected voice session, false otherwise. */
-  onVoiceLiveChange?(live: boolean): void;
+  onVoiceModeChange?(voice: boolean): void;
 }
 
 interface LogEntry {
@@ -41,11 +43,19 @@ type PlayGhostResult =
 
 const RECORDER_DELAY_MS = 1500;
 const SPEAKING_WAIT_MS = 4000;
-/** Keeper output volume while a ghost clip plays over it. */
-const DUCKED_VOLUME = 0.25;
+const DRIVE_REPLY_MS = 12_000;
+const VOICE_IDLE_MS = 700;
+const KEEPER_MUTED_KEY = 'ghostmile.keeper.muted';
 /** Drive scope keeps only the latest lines on screen. */
 const DRIVE_LOG_LIMIT = 6;
 const DRIVE_MARKER = '[drive]';
+
+interface DriveTurn {
+  arrivalSeq?: number;
+  deadline: number;
+  replied: boolean;
+  spoke: boolean;
+}
 
 function describeFailure(error: unknown, retry: string): string {
   if (error instanceof ApiRequestError) {
@@ -75,10 +85,13 @@ function KeeperConversation({
   scope,
   placeId,
   driveEvent,
+  currentArrival,
+  arrivalHold,
+  onArrivalReady,
   onShowPlace,
   onClose,
   onSpeakingChange,
-  onVoiceLiveChange,
+  onVoiceModeChange,
 }: KeeperPanelProps) {
   const drive = scope === 'drive';
   const clock = useDemoClock();
@@ -98,7 +111,9 @@ function KeeperConversation({
   const [playing, setPlaying] = useState(false);
   /** The traveler's own mic choice; ghost clips mute the mic on top of it. */
   const [userMuted, setUserMuted] = useState(false);
+  const [keeperMuted, setKeeperMuted] = useState(() => sessionStorage.getItem(KEEPER_MUTED_KEY) === '1');
   const [showEarlier, setShowEarlier] = useState(false);
+  const [turnRevision, setTurnRevision] = useState(0);
 
   const nextId = useRef(0);
   const details = useRef<PlaceDetail[]>([]);
@@ -106,8 +121,15 @@ function KeeperConversation({
   const logRef = useRef<HTMLOListElement>(null);
   const placeIdRef = useRef(placeId);
   const sessionsStarted = useRef(0);
-  const sentSeq = useRef<number | null>(null);
-  const pendingDrive = useRef<string | null>(null);
+  const seenDriveSeq = useRef<number | null>(null);
+  const pendingDrive = useRef<KeeperPanelProps['driveEvent']>(null);
+  const turn = useRef<DriveTurn | null>(null);
+  const speaking = useRef(false);
+  const quietSince = useRef(performance.now());
+  const startupHold = useRef<{ seq: number; deadline: number } | null>(null);
+  const sessionLive = useRef(false);
+  const toolPlaying = useRef(false);
+  const arrivalHoldRef = useRef(arrivalHold);
   const resumeHere = useRef(false);
 
   const retry = 'Reconnect to try again.';
@@ -123,19 +145,37 @@ function KeeperConversation({
     [drive],
   );
 
-  // Voice mode: a ghost clip playing mutes the mic and ducks the Keeper under it.
+  // During an audio clip, silence the Keeper and keep the mic from hearing it.
   const clipPlaying = player.current !== null && player.mode === 'audio';
   const conversation = useConversation({
     micMuted: voice ? userMuted || playing || clipPlaying : undefined,
-    volume: voice ? (clipPlaying ? DUCKED_VOLUME : 1) : undefined,
+    volume: voice ? (keeperMuted || clipPlaying ? 0 : 1) : undefined,
     onConnect: () => {
+      sessionLive.current = true;
+      if (turn.current) turn.current.deadline = performance.now() + DRIVE_REPLY_MS;
       setConnected(true);
       setStarting(false);
+    },
+    onModeChange: ({ mode }) => {
+      speaking.current = mode === 'speaking';
+      if (speaking.current) {
+        if (turn.current) turn.current.spoke = true;
+        setAwaitingReply(false);
+      } else {
+        quietSince.current = performance.now();
+      }
+      onSpeakingChange?.(speaking.current);
+      setTurnRevision((n) => n + 1);
     },
     onMessage: ({ role, message }) => {
       const text = message.trim();
       if (!text) return;
       if (role === 'agent') {
+        if (turn.current) {
+          turn.current.replied = true;
+          if (!speaking.current) quietSince.current = performance.now();
+          setTurnRevision((n) => n + 1);
+        }
         setAwaitingReply(false);
         append('keeper', text);
         return;
@@ -143,40 +183,38 @@ function KeeperConversation({
       // Drive events are the app talking, not the traveler.
       if (text.startsWith(DRIVE_MARKER)) return;
       append('you', text);
+      if (drive && voice && !turn.current) {
+        turn.current = { deadline: performance.now() + DRIVE_REPLY_MS, replied: false, spoke: false };
+        setTurnRevision((n) => n + 1);
+      }
       if (voice) setAwaitingReply(true);
     },
+    onStatusChange: ({ status }) => {
+      if (status !== 'connected') sessionLive.current = false;
+    },
     onError: (message) => {
+      sessionLive.current = false;
       setAwaitingReply(false);
       setStarting(false);
       setFailure(describeSessionError(message, retry));
     },
     onDisconnect: (details) => {
+      sessionLive.current = false;
+      speaking.current = false;
+      onSpeakingChange?.(false);
       setAwaitingReply(false);
       if (details.reason === 'error') setFailure((current) => current ?? lostConnection);
     },
   });
   const { status, isSpeaking, isMuted, endSession, startSession, sendUserMessage } = conversation;
 
-  const speaking = useRef(false);
-  const onSpeakingChangeRef = useRef(onSpeakingChange);
-  const onVoiceLiveChangeRef = useRef(onVoiceLiveChange);
   useEffect(() => {
-    onSpeakingChangeRef.current = onSpeakingChange;
-    onVoiceLiveChangeRef.current = onVoiceLiveChange;
-  }, [onSpeakingChange, onVoiceLiveChange]);
-
-  useEffect(() => {
-    speaking.current = isSpeaking;
-    if (isSpeaking) setAwaitingReply(false);
-    onSpeakingChangeRef.current?.(isSpeaking);
-  }, [isSpeaking]);
-  const voiceLive = voice && status === 'connected';
-  useEffect(() => {
-    onVoiceLiveChangeRef.current?.(voiceLive);
-  }, [voiceLive]);
-  useEffect(() => {
+    onVoiceModeChange?.(voice);
+  }, [onVoiceModeChange, voice]);
+  useLayoutEffect(() => {
     placeIdRef.current = placeId;
-  }, [placeId]);
+    arrivalHoldRef.current = arrivalHold;
+  }, [placeId, arrivalHold]);
 
   // Place and road scope start with the values of the first render that has the places, and again on Reconnect.
   // Drive scope also restarts when the demo date or the archive changes.
@@ -188,10 +226,12 @@ function KeeperConversation({
     const abort = new AbortController();
     const now = clock.now;
     void (async () => {
+      sessionLive.current = false;
       endSession();
       setFailure(null);
       setStarting(true);
       setAwaitingReply(false);
+      turn.current = null;
       try {
         const [allDetails, session] = await Promise.all([
           Promise.all(placeList.map((p) => api.place(p.id, now, abort.signal))),
@@ -217,6 +257,8 @@ function KeeperConversation({
         });
         sessionsStarted.current += 1;
         resumeHere.current = drive;
+        // The SDK's configured first message owns the first turn, even before it starts speaking.
+        if (drive) turn.current = { deadline: Infinity, replied: false, spoke: false };
         if (session.mode === 'voice' && session.conversationToken) {
           setVoice(true);
           startSession({
@@ -236,10 +278,14 @@ function KeeperConversation({
         } else {
           sessionsStarted.current -= 1;
           resumeHere.current = false;
+          setStarting(false);
           setFailure('The Keeper is not set up yet.');
         }
       } catch (error) {
-        if (!abort.signal.aborted) setFailure(describeFailure(error, retry));
+        if (!abort.signal.aborted) {
+          setStarting(false);
+          setFailure(describeFailure(error, retry));
+        }
       }
     })();
     return () => abort.abort();
@@ -249,29 +295,100 @@ function KeeperConversation({
   useEffect(
     () => () => {
       window.clearTimeout(recorderTimer.current);
+      sessionLive.current = false;
       endSession();
     },
     [endSession],
   );
 
-  // Drive events go to the Keeper as hidden messages; only the latest waits for a connection.
-  // A fresh session while parked learns where the car is.
+  const placeFailure = places.error && !places.data ? describeFailure(places.error, retry) : null;
+  const shownFailure = failure ?? placeFailure;
+
+  // Keep only the latest update; never send a parked arrival after leaving it.
+  // The SDK has no request ID on agent replies, so allow only one outstanding turn.
   useEffect(() => {
     if (!drive) return;
-    if (driveEvent && driveEvent.seq !== sentSeq.current) {
-      sentSeq.current = driveEvent.seq;
-      pendingDrive.current = driveEvent.text;
+    if (driveEvent && driveEvent.seq !== seenDriveSeq.current) {
+      seenDriveSeq.current = driveEvent.seq;
+      pendingDrive.current = driveEvent;
     }
-    if (status !== 'connected') return;
-    let text = pendingDrive.current;
+    const pending = pendingDrive.current;
+    if (pending?.arrivalSeq !== undefined && pending.arrivalSeq !== currentArrival) {
+      pendingDrive.current = null;
+    }
+    if (arrivalHold != null && startupHold.current?.seq !== arrivalHold) {
+      startupHold.current = { seq: arrivalHold, deadline: performance.now() + DRIVE_REPLY_MS };
+    }
+    if (arrivalHold == null) startupHold.current = null;
+
+    const now = performance.now();
+    const wakeAt = (time: number) => {
+      const timer = window.setTimeout(() => setTurnRevision((n) => n + 1), Math.max(0, time - now));
+      return () => window.clearTimeout(timer);
+    };
+    const releaseArrival = (seq: number) => {
+      quietSince.current = now;
+      onArrivalReady?.(seq);
+    };
+    if (speaking.current) return;
+
+    if (status !== 'connected' || !sessionLive.current || shownFailure) {
+      const hold = startupHold.current;
+      if (!hold) return;
+      if (status === 'error' || shownFailure || (!starting && status === 'disconnected') || now >= hold.deadline) {
+        releaseArrival(hold.seq);
+      } else {
+        return wakeAt(hold.deadline);
+      }
+      return;
+    }
+
+    const idleAt = voice ? quietSince.current + VOICE_IDLE_MS : now;
+    const active = turn.current;
+    if (active) {
+      const completed = active.replied && (!voice || active.spoke);
+      const due = completed ? idleAt : Math.max(active.deadline, idleAt);
+      if (now < due) return wakeAt(due);
+      if (!completed && !active.replied && voice) {
+        // A late reply still owns this turn. Bypass the waiting arrival without
+        // sending another message that could mistake that reply for its own.
+        if (arrivalHold != null) {
+          releaseArrival(arrivalHold);
+        }
+        return;
+      }
+      turn.current = null;
+      if (arrivalHold != null && active.arrivalSeq === arrivalHold) {
+        releaseArrival(arrivalHold);
+        return;
+      }
+    }
+    if (player.current || toolPlaying.current) return;
+    if (now < idleAt) return wakeAt(idleAt);
+
+    const next = pendingDrive.current;
+    // The drive sees a parked arrival a render before it publishes the narration.
+    if (arrivalHold != null && next?.arrivalSeq !== arrivalHold) return;
+    // A voice arrival whose handoff has expired must not be narrated late.
+    if (voice && next?.arrivalSeq !== undefined && arrivalHold == null) {
+      pendingDrive.current = null;
+      resumeHere.current = false;
+      return;
+    }
+    let text = next?.text;
     pendingDrive.current = null;
     if (resumeHere.current) {
       resumeHere.current = false;
       const here = details.current.find((d) => d.place.id === placeIdRef.current)?.place;
       if (!text && here) text = `Still parked at ${here.name}, mile ${here.mile}.`;
     }
-    if (text) sendUserMessage(`${DRIVE_MARKER} ${text}`);
-  }, [drive, driveEvent, status, sendUserMessage]);
+    if (text) {
+      turn.current = { arrivalSeq: next?.arrivalSeq, deadline: now + DRIVE_REPLY_MS, replied: false, spoke: false };
+      sendUserMessage(`${DRIVE_MARKER} ${text}`);
+      return wakeAt(turn.current.deadline);
+    }
+  }, [drive, driveEvent, currentArrival, arrivalHold, onArrivalReady, status, starting,
+    shownFailure, voice, player.current, playing, turnRevision, sendUserMessage]);
 
   useEffect(() => {
     const el = logRef.current;
@@ -293,19 +410,25 @@ function KeeperConversation({
     }
     if (ghost.state !== 'open') return answer({ ok: false, reason: ghost.state });
 
-    // Voice mode: let the Keeper finish its sentence; `playing` keeps the mic muted during the clip.
-    if (voice) {
+    if (arrivalHoldRef.current != null) return answer({ ok: false, reason: 'unknown' });
+    if (voice && speaking.current) {
       const until = performance.now() + SPEAKING_WAIT_MS;
       while (speaking.current && performance.now() < until) {
-        await new Promise((resolve) => window.setTimeout(resolve, 100));
+        await new Promise<void>((resolve) => window.setTimeout(resolve, 100));
       }
     }
+    if (speaking.current || !sessionLive.current || arrivalHoldRef.current != null
+      || placeIdRef.current !== where || toolPlaying.current) {
+      return answer({ ok: false, reason: 'unknown' });
+    }
+    toolPlaying.current = true;
     setPlaying(true);
     append('note', `Playing the voice from ${dateInWords(ghost.createdAt)}.`);
     try {
       const { played, skipped } = await player.playOne(ghost);
       return answer({ ok: true, played, skipped });
     } finally {
+      toolPlaying.current = false;
       setPlaying(false);
     }
   });
@@ -336,8 +459,6 @@ function KeeperConversation({
     onClose?.();
   }
 
-  const placeFailure = places.error && !places.data ? describeFailure(places.error, retry) : null;
-  const shownFailure = failure ?? placeFailure;
   let statusText = '';
   if (shownFailure) statusText = shownFailure;
   else if (status === 'error') statusText = lostConnection;
@@ -359,15 +480,29 @@ function KeeperConversation({
   const canReconnect =
     shownFailure !== null || status === 'error' || (!starting && status === 'disconnected');
 
+  const voiceButtonClass = `gm-btn gm-btn--secondary${drive ? ' gm-btn--small' : ''}`;
   const micButton = voice ? (
     <button
       type="button"
-      className={`gm-btn gm-btn--secondary${drive ? ' gm-btn--small kpr-mic' : ''}`}
+      className={voiceButtonClass}
       aria-pressed={userMuted}
       disabled={!live}
       onClick={() => setUserMuted((m) => !m)}
     >
       {userMuted ? 'Unmute mic' : 'Mute mic'}
+    </button>
+  ) : null;
+  const speakerButton = voice ? (
+    <button
+      type="button"
+      className={voiceButtonClass}
+      onClick={() => {
+        const muted = !keeperMuted;
+        sessionStorage.setItem(KEEPER_MUTED_KEY, muted ? '1' : '0');
+        setKeeperMuted(muted);
+      }}
+    >
+      {keeperMuted ? 'Unmute Keeper' : 'Mute Keeper'}
     </button>
   ) : null;
   const reconnectButton = canReconnect ? (
@@ -427,8 +562,13 @@ function KeeperConversation({
           <p className={`kpr-drive-status${live ? ' kpr-drive-status--live' : ''}`} role="status">
             {word}
           </p>
-          {micButton}
         </header>
+        {voice && (
+          <div className="kpr-actions">
+            {speakerButton}
+            {micButton}
+          </div>
+        )}
 
         <div className="kpr-drive-now" aria-live="polite">
           {latest ? (
@@ -506,6 +646,7 @@ function KeeperConversation({
       </p>
 
       <div className="kpr-actions">
+        {speakerButton}
         {micButton}
         {reconnectButton}
         <button type="button" className="gm-btn gm-btn--secondary" onClick={close}>

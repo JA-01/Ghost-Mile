@@ -63,8 +63,8 @@ Account checked 2026-11-30: **free tier, 10,000 credits, 0 used**.
 Run from a fresh `npm run reset`, twice in a row, first with `VITE_VOICE=false`, later once with `VITE_VOICE=true`.
 
 1. Open `/`. Night map of Route 66, Seligman to Kingman (about 86 miles). Six places with ghost counts; car at mile 0; nothing readable yet.
-2. Press Drive (simulated, 60x). The car rolls into **Seligman**: arrival sound, the Listen panel opens, the first voices play. One is in Japanese.
-3. Car is parked, so **Ask the Keeper** is enabled. "What did the Japanese one say?" The Keeper paraphrases it in English, as its own words, and says the original is hers.
+2. Press Drive (simulated, 60x). The car rolls into **Seligman**. The Listen panel opens, the Keeper introduces the place, then the first voices play in English.
+3. Ask the Keeper: "What's the story behind the old photos?" It describes the traveler who came to see the place their father photographed.
 4. Click **Peach Springs** on the map, then Drive here: the car jumps just short of it and rolls in. The arrival queue plays the "leaving home" conversation: 2024, then 2025, then 2026, with the gaps shown ("6 months later").
 5. Ask the Keeper: "Did anyone ever answer her?" It answers in a sentence and calls `play_ghost` on the 2026 voice instead of retelling it. "What's the strangest thing anyone left on this road?" It describes the 2 a.m. trucker at Grand Canyon Caverns and says you have to drive there to hear it.
 6. **Answer** the newest voice: type it (text mode) or record 20 s (voice mode), lifetime "A month", send. "This is what the road heard" shows the transcript; the new ghost appears at the end of the thread.

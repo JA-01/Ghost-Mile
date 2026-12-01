@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import type { JSX, ReactNode } from 'react';
 import type { GhostView } from '@ghostmile/shared';
+import { useDemoClock } from './demo-clock.tsx';
 import { useTraveler } from './traveler.tsx';
 
 export type PlayResult = { played: 'audio' | 'text'; skipped: boolean };
@@ -38,6 +39,11 @@ const PlayerContext = createContext<Player | null>(null);
 
 export function PlayerProvider({ children }: { children: ReactNode }): JSX.Element {
   const { markHeard } = useTraveler();
+  const { now } = useDemoClock();
+  const nowRef = useRef(now);
+  useEffect(() => {
+    nowRef.current = now;
+  }, [now]);
   const markHeardRef = useRef(markHeard);
   useEffect(() => {
     markHeardRef.current = markHeard;
@@ -113,7 +119,7 @@ export function PlayerProvider({ children }: { children: ReactNode }): JSX.Eleme
           if (activeRef.current === active) finish(false, true);
         };
         audio.onerror = fallBackToText;
-        audio.src = url;
+        audio.src = `${url}?now=${encodeURIComponent(nowRef.current)}`;
         audio.play().catch(fallBackToText);
       }),
     [finish, release, startTimer],

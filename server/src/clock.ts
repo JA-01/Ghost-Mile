@@ -1,12 +1,15 @@
 import type { Request } from 'express';
 import { env } from './env.ts';
 
-/** The request's "now": X-Demo-Now when DEMO_MODE=1 and the header is a valid date, else the server clock. */
-export function nowOf(req: Request): Date {
-  const header = env.demoMode ? req.get('x-demo-now') : undefined;
-  if (header) {
-    const t = Date.parse(header);
-    if (!Number.isNaN(t)) return new Date(t);
+/** In demo mode, a valid header wins over an optional caller-supplied query value. */
+export function nowOf(req: Request, demoQuery?: unknown): Date {
+  if (env.demoMode) {
+    const header = Date.parse(req.get('x-demo-now') ?? '');
+    if (!Number.isNaN(header)) return new Date(header);
+    if (typeof demoQuery === 'string') {
+      const query = Date.parse(demoQuery);
+      if (!Number.isNaN(query)) return new Date(query);
+    }
   }
   return new Date();
 }

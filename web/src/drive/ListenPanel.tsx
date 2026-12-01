@@ -16,6 +16,8 @@ export interface ListenPanelProps {
   arrivalSeq: number;
   /** While true, a new arrival waits (the Keeper speaks first); the queue starts once it turns false. */
   holdQueue: boolean;
+  keeperSpeaking: boolean;
+  isKeeperSpeaking(): boolean;
   onLeave(replyToId?: string): void;
 }
 
@@ -65,7 +67,9 @@ function nowMeta(g: GhostView): string {
   return parts.join(', ');
 }
 
-export function ListenPanel({ placeId, parked, arrivalSeq, holdQueue, onLeave }: ListenPanelProps): JSX.Element {
+export function ListenPanel({
+  placeId, parked, arrivalSeq, holdQueue, keeperSpeaking, isKeeperSpeaking, onLeave,
+}: ListenPanelProps): JSX.Element {
   const detail = usePlaceDetail(placeId);
   const player = usePlayer();
   const { heard } = useTraveler();
@@ -73,12 +77,13 @@ export function ListenPanel({ placeId, parked, arrivalSeq, holdQueue, onLeave }:
 
   const { playQueue } = player;
   useEffect(() => {
-    if (holdQueue || !parked || arrivalSeq <= 0 || arrivalSeq === startedArrivalSeq || !data) return;
+    if (holdQueue || keeperSpeaking || isKeeperSpeaking() || !parked || arrivalSeq <= 0
+      || arrivalSeq === startedArrivalSeq || !data) return;
     startedArrivalSeq = arrivalSeq;
     const queue = buildArrivalQueue(data, heard);
     if (queue.length > 0) playQueue(queue);
     // `heard` is read at arrival time only: hearing voices must not rebuild the queue.
-  }, [holdQueue, parked, arrivalSeq, data, playQueue]);
+  }, [holdQueue, keeperSpeaking, isKeeperSpeaking, parked, arrivalSeq, data, playQueue]);
 
   if (!data) {
     return (
@@ -101,6 +106,7 @@ export function ListenPanel({ placeId, parked, arrivalSeq, holdQueue, onLeave }:
   const current = player.current?.placeId === placeId ? player.current : null;
   const queuedIds = player.queue.map((g) => g.id);
   const anyOpen = threads.some((t) => t.ghosts.some((g) => g.state === 'open'));
+  const playBlocked = holdQueue || keeperSpeaking;
 
   function status(g: GhostView): string {
     if (g.state !== 'open') return stateWords(g);
@@ -192,8 +198,11 @@ export function ListenPanel({ placeId, parked, arrivalSeq, holdQueue, onLeave }:
                                   <button
                                     type="button"
                                     className="lst-link"
-                                    disabled={playing}
-                                    onClick={() => void player.playOne(g)}
+                                    disabled={playing || playBlocked}
+                                    aria-describedby={playBlocked ? 'lst-play-note' : undefined}
+                                    onClick={() => {
+                                      if (!holdQueue && !isKeeperSpeaking()) void player.playOne(g);
+                                    }}
                                   >
                                     Play
                                   </button>
@@ -219,6 +228,11 @@ export function ListenPanel({ placeId, parked, arrivalSeq, holdQueue, onLeave }:
               </li>
             ))}
           </ul>
+          {anyOpen && playBlocked ? (
+            <p id="lst-play-note" className="lst-note" role="status">
+              {holdQueue ? 'The Keeper goes first. Recordings will play afterward.' : 'Wait for the Keeper to finish speaking.'}
+            </p>
+          ) : null}
           {anyOpen && !parked ? (
             <p id="lst-answer-note" className="lst-note">Stop the car to answer</p>
           ) : null}

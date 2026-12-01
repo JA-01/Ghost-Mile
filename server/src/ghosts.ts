@@ -1,5 +1,6 @@
 import { randomInt } from 'node:crypto';
-import { mkdir, rm } from 'node:fs/promises';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import {
   LIFETIME_MS, THEMES,
@@ -8,8 +9,8 @@ import {
 import type { Ghost, GhostView, Lifetime, Place, Theme } from '@ghostmile/shared';
 import { transcodeToMp3, transcribe } from './audio.ts';
 import { ApiFail } from './errors.ts';
-import { AUDIO_DIR } from './paths.ts';
-import { getDb, getRoute, saveDb } from './store.ts';
+import { getDb, getRoute, updateDb } from './store.ts';
+import type { Db } from './store.ts';
 
 export interface NewGhostInput {
   fields: Record<string, unknown>;
@@ -18,6 +19,7 @@ export interface NewGhostInput {
 
 const AUDIO_TYPES = ['audio/webm', 'video/webm', 'audio/ogg', 'audio/mp4', 'video/mp4', 'audio/mpeg'];
 const ID_CHARS = 'abcdefghijklmnopqrstuvwxyz0123456789';
+const ID_TAKEN = Symbol('ghost ID already in use');
 
 const bad = (message: string) => new ApiFail(400, 'bad_request', message);
 
@@ -46,11 +48,10 @@ function parseThemes(raw: string | undefined): Theme[] {
 
 /** Resolves the target place; `created` is a new mile place not yet in the db. */
 function resolvePlace(
+  db: Db,
   fields: Record<string, unknown>,
   now: Date,
 ): { place: Place; created: boolean; threadId: string | null; replyToId: string | null } {
-  const db = getDb();
-
   const replyToId = str(fields.replyToId);
   if (replyToId !== undefined) {
     const parent = db.ghosts.find((g) => g.id === replyToId);
@@ -123,61 +124,58 @@ export async function createGhost(input: NewGhostInput, now: Date): Promise<Ghos
     sealedUntil = new Date(t).toISOString();
   }
 
-  // Rules 2 to 4
-  const target = resolvePlace(fields, now);
-
-  const id = newId();
-  let transcript: string;
-  let language: string;
-  let audioFile: string | null;
-  let durationSec: number;
-
-  if (rawText !== undefined) {
-    // Rule 5
-    transcript = rawText.trim();
-    if (transcript.length < 3) throw new ApiFail(422, 'too_short', 'Write at least a few words.');
-    if (transcript.length > 600) throw new ApiFail(422, 'too_long', 'Keep it under 600 characters.');
-    language = 'eng';
-    audioFile = null;
-    durationSec = estimateDurationSec(transcript);
-  } else {
-    // Rule 6
-    audioFile = `${id}.mp3`;
-    const outPath = join(AUDIO_DIR, audioFile);
-    await mkdir(AUDIO_DIR, { recursive: true });
-    try {
-      durationSec = Math.round((await transcodeToMp3(file!.path, outPath)) * 10) / 10;
-      ({ text: transcript, language } = await transcribe(outPath));
-    } catch (err) {
-      await rm(outPath, { force: true });
-      throw err;
+  async function save(recording?: { path: string; text: string; language: string; durationSec: number }): Promise<GhostView> {
+    for (;;) {
+      const id = newId();
+      const audio = recording && { file: `${id}.mp3`, path: recording.path };
+      try {
+        return await updateDb((db) => {
+          const target = resolvePlace(db, fields, now);
+          const transcript = recording?.text ?? rawText!.trim();
+          if (!recording) {
+            if (transcript.length < 3) throw new ApiFail(422, 'too_short', 'Write at least a few words.');
+            if (transcript.length > 600) throw new ApiFail(422, 'too_long', 'Keep it under 600 characters.');
+          }
+          if (db.ghosts.some((ghost) => ghost.id === id)) throw ID_TAKEN;
+          if (target.created) {
+            const at = db.places.findIndex((p) => p.mile > target.place.mile);
+            db.places.splice(at === -1 ? db.places.length : at, 0, target.place);
+          }
+          const createdAt = now.toISOString();
+          const ghost: Ghost = {
+            id,
+            placeId: target.place.id,
+            threadId: target.threadId ?? id,
+            replyToId: target.replyToId,
+            createdAt,
+            lifetime,
+            expiresAt: expiresAtFor(createdAt, lifetime, sealedUntil),
+            sealedUntil,
+            themes,
+            language: recording?.language ?? 'eng',
+            transcript,
+            audioFile: audio?.file ?? null,
+            durationSec: recording?.durationSec ?? estimateDurationSec(transcript),
+            seeded: false,
+          };
+          db.ghosts.push(ghost);
+          return toView(ghost, now)!;
+        }, audio);
+      } catch (err) {
+        if (err !== ID_TAKEN) throw err;
+      }
     }
   }
 
-  // Rule 7
-  const db = getDb();
-  if (target.created) {
-    const at = db.places.findIndex((p) => p.mile > target.place.mile);
-    db.places.splice(at === -1 ? db.places.length : at, 0, target.place);
+  if (!file) return save();
+
+  resolvePlace(await getDb(), fields, now);
+  const dir = await mkdtemp(join(tmpdir(), 'ghostmile-'));
+  try {
+    const path = join(dir, 'recording.mp3');
+    const durationSec = Math.round((await transcodeToMp3(file.path, path)) * 10) / 10;
+    return await save({ path, durationSec, ...await transcribe(path) });
+  } finally {
+    await rm(dir, { recursive: true, force: true });
   }
-  const createdAt = now.toISOString();
-  const ghost: Ghost = {
-    id,
-    placeId: target.place.id,
-    threadId: target.threadId ?? id,
-    replyToId: target.replyToId,
-    createdAt,
-    lifetime,
-    expiresAt: expiresAtFor(createdAt, lifetime, sealedUntil),
-    sealedUntil,
-    themes,
-    language,
-    transcript,
-    audioFile,
-    durationSec,
-    seeded: false,
-  };
-  db.ghosts.push(ghost);
-  await saveDb();
-  return toView(ghost, now)!;
 }

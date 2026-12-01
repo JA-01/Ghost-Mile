@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { JSX } from 'react';
-import { LngLatBounds, Map as MapLibreMap, Marker } from 'maplibre-gl';
+import { LngLatBounds, Map as MapLibreMap, Marker, setWorkerUrl } from 'maplibre-gl';
 import type { GeoJSONSource } from 'maplibre-gl';
+import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { LngLat, PlaceSummary, RouteInfo } from '@ghostmile/shared';
 
 import './RouteMap.css';
+
+setWorkerUrl(mapWorkerUrl);
 
 export interface RouteMapProps {
   route: RouteInfo;

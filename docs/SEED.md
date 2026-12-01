@@ -39,7 +39,7 @@ IDs come from `GET /v1/audio-effects/catalog` on this account (filters: `old_rad
 | `town` | `{ filterPresetId: 'bright_phone', environmentId: 'street', backgroundNoiseId: 'city', sendLevel: 0.3 }` | on a main street |
 | `store` | `{ filterPresetId: 'cheap_microphone', environmentId: 'small_room', backgroundNoiseId: 'cafe', sendLevel: 0.3 }` | inside a busy general store |
 
-TTS for every clip: model `eleven_v4`, `outputFormat: 'mp3_44100_128'`, `voiceSettings: { stability: 0.35, similarityBoost: 0.75 }`, `languageCode` `ja` for the Japanese ghost and `en` otherwise. The **text** column below is sent as-is (audio tags included); the stored transcript is the same text with tags stripped.
+TTS for every clip: model `eleven_v4`, `outputFormat: 'mp3_44100_128'`, `voiceSettings: { stability: 0.35, similarityBoost: 0.75 }`, `languageCode: 'en'`. The **text** column below is sent as-is (audio tags included); the stored transcript is the same text with tags stripped.
 
 Arrival sound, `web/public/sfx/arrival.mp3`: model `eleven_text_to_sound_v3`, `durationSeconds: 3`, `promptInfluence: 0.6`, text "A soft swell of analog car radio static that settles into a warm, low, distant hum at night. No music, no voice."
 
@@ -55,10 +55,8 @@ Dates are absolute ISO (UTC) or relative to the moment `seed`/`reset` runs (`-17
 **`g_sel_father`**: root. `2022-10-03T14:15:00Z`. Memory. Themes: family, loss. eng. Voice Matilda `XrExE9yKIg1WjnnlVkGX`. Preset town.
 > So, uh, my dad drove a delivery truck through here. For years. Like twenty-something years. And he always said, you can get a decent breakfast here, that's the one place. He passed. In August. [pause] Anyway I just had the eggs and, um. Yeah. Still decent, Dad.
 
-**`g_sel_japanese`**: root. `2025-10-19T23:30:00Z`. Memory. Themes: family, beginnings. Language jpn. Voice Jessica `cgSgspJ2msm6clMCkdW9`. Preset town.
-> えっと、初めてのアメリカです。あの、子どもの頃、父がよく写真見せてくれて…若い頃ここで撮ったやつ。で、今、なんか…その写真の中に立ってる感じです。[laughs] ちょっと風すごいけど。
-
-English, for this doc only (the Keeper translates from the transcript): "My first time in America. When I was a child, my father often showed me photos he took here when he was young. Now I'm standing inside that photo."
+**`g_sel_japanese`**: root. `2025-10-19T23:30:00Z`. Memory. Themes: family, beginnings. Language eng. Voice Jessica `cgSgspJ2msm6clMCkdW9`. Preset town.
+> Um, first time in America. Dad took photos here when he was young. He used to show me. Now I'm in one. [laughs] It's windy.
 
 ### Grand Canyon Caverns
 
@@ -117,7 +115,6 @@ English, for this doc only (the Keeper translates from the transcript): "My firs
 | Demo beat | Ghosts |
 |---|---|
 | A conversation across years | `g_ps_hometown` → `g_ps_reply1` → `g_ps_reply2` (2024, 2025, 2026) |
-| Translation by the Keeper | `g_sel_japanese` |
 | Story discovery across places | `g_sel_roadtrip` and `g_km_end` (same traveler, both ends of the road); `g_sel_father`, `g_sel_japanese`, `g_cav_1998` (fathers on this road) |
 | "You have to go there to hear it" | `g_cav_trucker`, asked about from Peach Springs |
 | Ephemeral ghost fading | `g_ps_tonight`, demo clock +1 day |

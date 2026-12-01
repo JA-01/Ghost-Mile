@@ -5,9 +5,10 @@ import multer from 'multer';
 import { nowOf } from '../clock.ts';
 import { createGhost } from '../ghosts.ts';
 
+const hosted = process.env.VERCEL_ENV === 'production' || process.env.VERCEL_ENV === 'preview';
 const upload = multer({
   storage: multer.diskStorage({ destination: tmpdir() }),
-  limits: { fileSize: 10 * 1024 * 1024 },
+  limits: { fileSize: hosted ? 4_000_000 : 10 * 1024 * 1024 },
 });
 
 export const ghostsRouter = Router();

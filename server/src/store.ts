@@ -1,8 +1,12 @@
-import { existsSync, readFileSync } from 'node:fs';
-import { rename, writeFile } from 'node:fs/promises';
+import { constants, readFileSync } from 'node:fs';
+import { access, copyFile, mkdir, readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { Ghost, Place, RouteInfo } from '@ghostmile/shared';
-import { DB_FILE, ROUTE_FILE } from './paths.ts';
-import { writeSeed } from './seed.ts';
+import { ApiFail } from './errors.ts';
+import { AUDIO_DIR, DB_FILE, ROUTE_FILE, SEED_AUDIO_DIR } from './paths.ts';
+import { createPostgresStore } from './postgres.ts';
+import type { PostgresStore } from './postgres.ts';
+import { buildDb, removeUserRecordings, saveLocalDb } from './seed.ts';
 
 export interface Db {
   version: 1;
@@ -10,28 +14,97 @@ export interface Db {
   ghosts: Ghost[];
 }
 
-let db: Db | undefined;
+let localDb: Db | undefined;
 let route: RouteInfo | undefined;
-let writes: Promise<void> = Promise.resolve();
+let writes: Promise<unknown> = Promise.resolve();
+let hostedDb: PostgresStore | undefined;
 
-export function getDb(): Db {
-  db ??= existsSync(DB_FILE) ? (JSON.parse(readFileSync(DB_FILE, 'utf8')) as Db) : writeSeed(false, new Date());
-  return db;
+function postgres() {
+  const connectionString = process.env.DATABASE_URL;
+  if (connectionString) return hostedDb ??= createPostgresStore(connectionString);
+  if (process.env.VERCEL_ENV === 'preview' || process.env.VERCEL_ENV === 'production') {
+    throw new ApiFail(503, 'upstream', 'Configure DATABASE_URL for this Vercel environment and redeploy.');
+  }
 }
 
-/** Queues an atomic write of the current db; writes never overlap. */
-export function saveDb(): Promise<void> {
-  const next = writes.then(async () => {
-    const tmp = `${DB_FILE}.tmp`;
-    await writeFile(tmp, JSON.stringify(getDb(), null, 2));
-    await rename(tmp, DB_FILE);
-  });
+function queueWrite<T>(work: () => Promise<T>): Promise<T> {
+  const next = writes.then(work);
   writes = next.catch(() => {});
   return next;
 }
 
-export function replaceDb(next: Db): void {
-  db = next;
+// Caller holds the local write queue when initializing the snapshot.
+async function loadLocalDb(): Promise<Db> {
+  if (localDb) return localDb;
+  try {
+    localDb = JSON.parse(await readFile(DB_FILE, 'utf8')) as Db;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    const db = buildDb(new Date());
+    await saveLocalDb(db);
+    localDb = db;
+  }
+  return localDb;
+}
+
+export async function getDb(): Promise<Db> {
+  const hosted = postgres();
+  if (hosted) return hosted.getDb();
+  return localDb ?? queueWrite(loadLocalDb);
+}
+
+export async function updateDb<T>(change: (db: Db) => T, audio?: { file: string; path: string }): Promise<T> {
+  const hosted = postgres();
+  if (hosted) return hosted.updateDb(change, audio);
+  return queueWrite(async () => {
+    const db = structuredClone(await loadLocalDb());
+    const result = change(db);
+    let copiedPath: string | undefined;
+    try {
+      if (audio) {
+        await mkdir(AUDIO_DIR, { recursive: true });
+        const path = join(AUDIO_DIR, audio.file);
+        await copyFile(audio.path, path, constants.COPYFILE_EXCL);
+        copiedPath = path;
+      }
+      await saveLocalDb(db);
+    } catch (error) {
+      if (copiedPath) await rm(copiedPath, { force: true });
+      throw error;
+    }
+    localDb = db;
+    return result;
+  });
+}
+
+export async function resetArchive(now: Date): Promise<void> {
+  const hosted = postgres();
+  if (hosted) return hosted.resetArchive(now);
+  await queueWrite(async () => {
+    const db = buildDb(now);
+    await saveLocalDb(db);
+    localDb = db;
+    await removeUserRecordings(db);
+  });
+}
+
+async function openLocal(path: string): Promise<{ path: string } | null> {
+  try {
+    await access(path, constants.R_OK);
+    return { path };
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw error;
+  }
+}
+
+export async function openRecording(file: string, seeded: boolean): Promise<{ path: string } | { bytes: Buffer } | null> {
+  const hosted = postgres();
+  if (seeded) {
+    return await openLocal(join(SEED_AUDIO_DIR, file)) ?? openLocal(join(AUDIO_DIR, file));
+  }
+  if (hosted) return hosted.openRecording(file);
+  return openLocal(join(AUDIO_DIR, file));
 }
 
 export function getRoute(): RouteInfo {
