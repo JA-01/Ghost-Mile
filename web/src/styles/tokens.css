@@ -1,0 +1,49 @@
+/*
+ * Ghost Mile design tokens.
+ * Source of truth: DESIGN.md. Change there on purpose, then here.
+ */
+:root {
+  color-scheme: dark;
+
+  --color-paper: oklch(0.16 0.015 255);
+  --color-paper-2: oklch(0.20 0.017 255);
+  --color-paper-3: oklch(0.25 0.02 255);
+  --color-ink: oklch(0.93 0.015 85);
+  --color-ink-2: oklch(0.82 0.015 85);
+  --color-muted: oklch(0.67 0.015 255);
+  --color-rule: oklch(0.33 0.02 255);
+
+  --color-accent: oklch(0.79 0.15 70);
+  --color-accent-ink: oklch(0.21 0.03 70);
+  --color-focus: oklch(0.86 0.13 75);
+  --color-record: oklch(0.66 0.2 28);
+
+  --font-display: "Newsreader Variable", Georgia, serif;
+  --font-body: "Overpass Variable", system-ui, sans-serif;
+
+  --radius-card: 10px;
+  --radius-control: 6px;
+  --radius-pill: 999px;
+  --rule-hair: 1px;
+  --shadow-card: none;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+
+  --text-sm: 14px;
+  --text-base: 16px;
+  --text-lg: 19px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 44px;
+
+  --dur-fast: 120ms;
+  --dur: 220ms;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
