@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/can1357/oh-my-pi/main/packages/coding-agent/src/config/mcp-schema.json",
+  "mcpServers": {
+    "elevenlabs": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": ["elevenlabs-mcp@0.12.2"],
+      "env": {
+        "ELEVENLABS_API_KEY": "![ -n \"$ELEVENLABS_API_KEY\" ] || { set -a; . ./.env; } 2>/dev/null; printf %s \"$ELEVENLABS_API_KEY\"",
+        "ELEVENLABS_MCP_BASE_PATH": "."
+      }
+    }
+  }
+}

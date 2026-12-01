@@ -1,0 +1,7 @@
+{
+  "name": "elevenlabs-hackathon",
+  "private": true,
+  "devDependencies": {
+    "@elevenlabs/cli": "^1.14.2"
+  }
+}
